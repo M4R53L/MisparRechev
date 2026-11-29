@@ -75,12 +75,7 @@ struct MyCarCard: View {
         }
     }
 
-    private func relative(_ date: Date) -> String {
-        let formatter = RelativeDateTimeFormatter()
-        formatter.locale = Locale(identifier: "he_IL")
-        formatter.unitsStyle = .short
-        return formatter.localizedString(for: date, relativeTo: Date())
-    }
+    private func relative(_ date: Date) -> String { RelativeTime.hebrew(date) }
 }
 
 #Preview {

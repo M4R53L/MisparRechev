@@ -13,6 +13,7 @@ struct SearchView: View {
     @Bindable var viewModel: SearchViewModel
     @State private var isShowingScanner = false
     @State private var isShowingSettings = false
+    @State private var isShowingLot = false
     @State private var isConfirmingClear = false
     @State private var isCompareMode = false
     @State private var compareSelection: [Int] = []
@@ -28,6 +29,7 @@ struct SearchView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.Spacing.xl) {
                 plateAndButton
+                lotEntry
                 myCarSection
                 historySection
             }
@@ -57,6 +59,10 @@ struct SearchView: View {
         }
         .sheet(isPresented: $isShowingSettings) {
             SettingsView(viewModel: viewModel)
+        }
+        .fullScreenCover(isPresented: $isShowingLot) {
+            LotModeView(viewModel: viewModel)
+                .tint(Theme.Colors.primary)
         }
         .sheet(isPresented: $isShowingScanner) {
             PlateScannerSheet { plate in
@@ -124,6 +130,45 @@ struct SearchView: View {
                 }
             }
         }
+    }
+
+    // MARK: - Lot mode entry
+
+    private var lotEntry: some View {
+        Button {
+            isShowingLot = true
+        } label: {
+            HStack(spacing: Theme.Spacing.m) {
+                Image(systemName: "rectangle.stack.badge.plus")
+                    .font(.system(.title3, weight: .semibold))
+                    .foregroundStyle(Theme.Colors.primary)
+                    .frame(width: 32)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("מצב מגרש")
+                        .font(Theme.Typography.bodyBold)
+                        .foregroundStyle(Theme.Colors.textPrimary)
+                    Text(viewModel.lot.entries.isEmpty
+                         ? "סורקים כמה רכבים ברצף ומשווים ביניהם"
+                         : "\(viewModel.lot.entries.count) רכבים ברשימה")
+                        .font(Theme.Typography.caption)
+                        .foregroundStyle(Theme.Colors.textSecondary)
+                }
+                Spacer(minLength: Theme.Spacing.s)
+                Image(systemName: "chevron.forward")
+                    .font(.system(.footnote, weight: .semibold))
+                    .foregroundStyle(Theme.Colors.textTertiary)
+                    .accessibilityHidden(true)
+            }
+            .padding(Theme.Spacing.l)
+            .background(
+                RoundedRectangle(cornerRadius: Theme.Radius.large, style: .continuous)
+                    .fill(Theme.Colors.surface)
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("פתיחת רשימת רכבים לסריקה רצופה והשוואה")
     }
 
     // MARK: - My car
@@ -294,12 +339,7 @@ struct SearchView: View {
         }
     }
 
-    private func relativeTime(_ date: Date) -> String {
-        let f = RelativeDateTimeFormatter()
-        f.locale = Locale(identifier: "he_IL")
-        f.unitsStyle = .full
-        return f.localizedString(for: date, relativeTo: Date())
-    }
+    private func relativeTime(_ date: Date) -> String { RelativeTime.hebrew(date) }
 }
 
 /// What a report contains. Shared by the empty search screen and onboarding

@@ -209,4 +209,31 @@ extension ScreenshotTests {
         sleep(1)
         shoot("ob-5-try")
     }
+
+    /// Lot mode by manual entry (the simulator has no camera): add two cars,
+    /// select both, open the comparison.
+    func testLotMode() throws {
+        let app = makeApp()
+        app.launch()
+        let entry = app.buttons.matching(NSPredicate(format: "label CONTAINS 'מצב מגרש'")).firstMatch
+        XCTAssertTrue(entry.waitForExistence(timeout: 10))
+        entry.tap()
+        let field = app.textFields["הוספת מספר רישוי ידנית"]
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        for plate in ["5970065", "3256880"] {
+            field.tap()
+            field.typeText(plate)
+            app.buttons["הוספה"].tap()
+        }
+        sleep(12)
+        shoot("lot-1-list")
+        let pick = app.buttons.matching(NSPredicate(format: "label == 'בחירה להשוואה'"))
+        pick.element(boundBy: 0).tap()
+        pick.element(boundBy: 0).tap()
+        sleep(1)
+        shoot("lot-2-selected")
+        app.buttons["השוואה בין שני הרכבים"].tap()
+        sleep(4)
+        shoot("lot-3-compare")
+    }
 }

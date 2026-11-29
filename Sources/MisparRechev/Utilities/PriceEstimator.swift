@@ -16,9 +16,26 @@ enum PriceEstimator {
         let age = calendar.component(.year, from: now) - productionYear
         guard age > 0 else { return nil }
 
-        let value = Double(newPrice) * 0.85 * pow(0.90, Double(age - 1))
-        let floored = max(value, Double(newPrice) * 0.05)
-        return Int((floored / 500).rounded() * 500)
+        return roundedTo500(Double(newPrice) * depreciationFactor(ageYears: Double(age)))
+    }
+
+    /// Share of the new price left after `ageYears` on the road: a straight
+    /// line from 92% (just registered) to 85% at one year, then −10% per
+    /// year, floored at 5%. Fractional ages are welcome.
+    static func depreciationFactor(ageYears: Double) -> Double {
+        let age = max(0, ageYears)
+        let factor = age < 1 ? 0.92 - 0.07 * age : 0.85 * pow(0.90, age - 1)
+        return max(factor, 0.05)
+    }
+
+    /// "כ־38,000 ₪" with the amount isolated left-to-right, so the shekel
+    /// sign stays on the same side as in `formatted` inside RTL text.
+    static func approximate(_ shekels: Int) -> String {
+        "כ־\u{2066}\(formatted(shekels))\u{2069}"
+    }
+
+    static func roundedTo500(_ value: Double) -> Int {
+        Int((value / 500).rounded() * 500)
     }
 
     /// "375,900 ₪" — decimal-grouped shekel amount for display and share text.

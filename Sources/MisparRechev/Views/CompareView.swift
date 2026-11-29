@@ -25,7 +25,7 @@ enum CompareMetrics {
         rows.append(make("תיבת הילוכים") { $0.spec?.gearbox })
         rows.append(make("הנעה") { $0.spec?.driveType })
         rows.append(make("קילומטראז׳") { $0.mileage?.mileageKm })
-        rows.append(make("רשומות בעלות") { $0.ownership.isEmpty ? nil : String($0.ownership.count) })
+        rows.append(make("ידיים (ללא סוחר)") { $0.ownership.isEmpty ? nil : String($0.ownership.ownerCount) })
         rows.append(make("ריקולים פתוחים") { String($0.recalls.count) })
         rows.append(make("רמת אבזור בטיחותי") { result in
             (result.vehicle.ramat_eivzur_betihuty ?? result.spec?.safetyEquipmentLevel)
@@ -34,14 +34,13 @@ enum CompareMetrics {
         rows.append(make("קבוצת זיהום") { $0.vehicle.kvutzat_zihum.map { "\($0) / 15" } })
         rows.append(make("כריות אוויר") { $0.spec?.airbagCount.map(String.init) })
         rows.append(make("פליטת CO2") { $0.spec?.co2Display })
+        rows.append(make("צריכת דלק (ק״מ לליטר)") { result in
+            FuelConsumption.estimate(vehicle: result.vehicle, spec: result.spec)
+                .map { FuelConsumption.kmPerLitre($0.combined) }
+        })
+        rows.append(make("סיכום לקונה") { BuyingVerdict.assess($0).shortSummary ?? "בלי סימני אזהרה" })
         rows.append(make("שווי מוערך") { result in
-            guard result.prices.count == 1,
-                  let newPrice = result.prices.first?.mehir,
-                  let year = result.vehicle.shnat_yitzur,
-                  let estimate = PriceEstimator.estimatedValue(newPrice: newPrice,
-                                                              productionYear: year)
-            else { return nil }
-            return PriceEstimator.formatted(estimate)
+            ValueEstimate.estimate(result).map { PriceEstimator.formatted($0.value) }
         })
         return rows
     }

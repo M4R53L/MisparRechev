@@ -7,10 +7,21 @@ struct OwnershipHistoryView: View {
     let vehicle: Vehicle
     let mileage: VehicleHistory?
 
+    /// "היסטוריית בעלות, 3 ידיים" — dealer periods are listed in the timeline
+    /// but, as in Israel, not counted as a hand.
+    private var ownershipHeader: String {
+        let hands = ownership.ownerCount
+        let handsText = hands == 1 ? "יד אחת" : "\(hands) ידיים"
+        let dealers = ownership.count - hands
+        guard dealers > 0 else { return "היסטוריית בעלות, \(handsText)" }
+        let dealerText = dealers == 1 ? "תקופה אחת אצל סוחר" : "\(dealers) תקופות אצל סוחר"
+        return "היסטוריית בעלות, \(handsText) (ועוד \(dealerText))"
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.m) {
             if !ownership.isEmpty {
-                Text("היסטוריית בעלות, \(ownership.count) רשומות")
+                Text(verbatim: ownershipHeader)
                     .font(Theme.Typography.captionBold)
                     .foregroundStyle(Theme.Colors.textSecondary)
 

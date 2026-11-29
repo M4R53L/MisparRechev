@@ -50,6 +50,12 @@ final class CarBrandTests: XCTestCase {
         XCTAssertEqual(vehicle.reportTitle, "מזדה MX 5")
     }
 
+    func testRelativeTimeDropsBracketedNumber() {
+        XCTAssertEqual(RelativeTime.clean("לפני שעה (1)"), "לפני שעה")
+        XCTAssertEqual(RelativeTime.clean("לפני שעתיים (2)"), "לפני שעתיים")
+        XCTAssertEqual(RelativeTime.clean("לפני 2 דקות"), "לפני 2 דקות")
+    }
+
     func testPlateFormat() {
         XCTAssertEqual(PlateFormat.dashed("5970065"), "59-700-65")
         XCTAssertEqual(PlateFormat.dashed("77720101"), "777-20-101")

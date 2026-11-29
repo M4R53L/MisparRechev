@@ -1,0 +1,860 @@
+{
+ "_about": [
+  "Hand-maintained additions to ElectricRanges.json, applied by build_electric_ranges.py.",
+  "They only add entries the sourced data lacks; they never replace it.",
+  "aliases: registry spelling (kinuy_mishari, powertrain words dropped) -> the model name the RDW/VCA data uses.",
+  "models: figures researched from Israeli importer/press pages for cars not sold in the Netherlands or UK.",
+  "  name: kinuy_mishari, with the registry's ramat_gimur appended where one motor comes with two batteries.",
+  "  kind: B battery / P plug-in, WLTP unless suffixed (B:NEDC, B:EPA). years: [first, last] model year.",
+  "  rows: [motor kW, range km]. source: the page the figure was read from (researched 2026-11).",
+  "Never add a figure without a page that states it and its test standard; never convert between standards."
+ ],
+ "aliases": {
+  "HASHTAG ONE": "SMART 1",
+  "HASHTAG THREE": "SMART 3",
+  "HASHTAG FIVE": "SMART 5",
+  "ORA 3": "ORA 03",
+  "T03D": "T03",
+  "FIAT500": "500",
+  "XC40P8": "XC40",
+  "XC40P6": "XC40",
+  "MEGAN E-TECH": "MEGANE E-TECH ELECTRIC",
+  "NX450": "NX 450H+",
+  "RX450": "LEXUS RX450H+",
+  "R ROVER SPORT": "RANGE ROVER SPORT",
+  "RANGE R.SPORT": "RANGE ROVER SPORT",
+  "RANGE ROVER SPO": "RANGE ROVER SPORT",
+  "R ROVER EVOQUE": "RANGE ROVER EVOQUE",
+  "R ROVER VELAR": "RANGE ROVER VELAR",
+  "COUNTRYMAN COOP": "COUNTRYMAN COOPER SE ALL4",
+  "COUNTRYMAN SE": "COUNTRYMAN COOPER SE ALL4",
+  "COMPASS 4XE": "COMPASS",
+  "SUPERB FL": "SUPERB"
+ },
+ "models": [
+  {
+   "name": "GEOMETRY C 350",
+   "kind": "B",
+   "years": [
+    2021,
+    2025
+   ],
+   "rows": [
+    [
+     150,
+     350
+    ]
+   ],
+   "source": "https://www.auto.co.il/articles/test-drives/road-tests/134769/",
+   "note": "53 kWh pre-facelift; the page names WLTP for the 460 and gives both figures together"
+  },
+  {
+   "name": "GEOMETRY C 350PRO",
+   "kind": "B",
+   "years": [
+    2021,
+    2025
+   ],
+   "rows": [
+    [
+     150,
+     350
+    ]
+   ],
+   "source": "https://www.auto.co.il/articles/test-drives/road-tests/134769/"
+  },
+  {
+   "name": "GEOMETRY C 460PRO",
+   "kind": "B",
+   "years": [
+    2021,
+    2025
+   ],
+   "rows": [
+    [
+     150,
+     460
+    ]
+   ],
+   "source": "https://www.auto.co.il/articles/test-drives/road-tests/134769/",
+   "note": "70 kWh pre-facelift"
+  },
+  {
+   "name": "GEOMETRY C 360PURE",
+   "kind": "B",
+   "years": [
+    2021,
+    2025
+   ],
+   "rows": [
+    [
+     150,
+     359
+    ]
+   ],
+   "source": "https://geely.co.il/wp-content/uploads/2025/01/GEELY_New-Geometry-C_Specifications-2024_4Web-4.pdf",
+   "note": "53 kWh facelift, importer spec sheet"
+  },
+  {
+   "name": "GEOMETRY C 360PRO",
+   "kind": "B",
+   "years": [
+    2021,
+    2025
+   ],
+   "rows": [
+    [
+     150,
+     359
+    ]
+   ],
+   "source": "https://geely.co.il/wp-content/uploads/2025/01/GEELY_New-Geometry-C_Specifications-2024_4Web-4.pdf"
+  },
+  {
+   "name": "GEOMETRY C 480PURE",
+   "kind": "B",
+   "years": [
+    2021,
+    2025
+   ],
+   "rows": [
+    [
+     150,
+     485
+    ]
+   ],
+   "source": "https://geely.co.il/wp-content/uploads/2025/01/GEELY_New-Geometry-C_Specifications-2024_4Web-4.pdf",
+   "note": "70 kWh facelift, importer spec sheet"
+  },
+  {
+   "name": "GEOMETRY C 480PRO",
+   "kind": "B",
+   "years": [
+    2021,
+    2025
+   ],
+   "rows": [
+    [
+     150,
+     485
+    ]
+   ],
+   "source": "https://geely.co.il/wp-content/uploads/2025/01/GEELY_New-Geometry-C_Specifications-2024_4Web-4.pdf"
+  },
+  {
+   "name": "FX EV",
+   "kind": "B",
+   "years": [
+    2024,
+    2026
+   ],
+   "rows": [
+    [
+     150,
+     430
+    ]
+   ],
+   "source": "https://www.auto.co.il/cars/chery/fx-ev/"
+  },
+  {
+   "name": "ZEEKR X",
+   "kind": "B",
+   "years": [
+    2023,
+    2026
+   ],
+   "rows": [
+    [
+     200,
+     445
+    ],
+    [
+     315,
+     425
+    ]
+   ],
+   "source": "https://www.auto.co.il/cars/zeekr/x/2025/",
+   "note": "pre-facelift: RWD 272 hp, AWD 428 hp"
+  },
+  {
+   "name": "ZEEKR X ESSENCE",
+   "kind": "B",
+   "years": [
+    2025,
+    2026
+   ],
+   "rows": [
+    [
+     250,
+     405
+    ]
+   ],
+   "source": "https://www.auto.co.il/cars/zeekr/x/",
+   "note": "facelift 61 kWh"
+  },
+  {
+   "name": "ZEEKR X BEYOND FL",
+   "kind": "B",
+   "years": [
+    2025,
+    2026
+   ],
+   "rows": [
+    [
+     250,
+     445
+    ]
+   ],
+   "source": "https://www.auto.co.il/cars/zeekr/x/",
+   "note": "facelift 66 kWh"
+  },
+  {
+   "name": "SERES M5",
+   "kind": "B",
+   "years": [
+    2024,
+    2026
+   ],
+   "rows": [
+    [
+     197,
+     480
+    ],
+    [
+     360,
+     450
+    ]
+   ],
+   "source": "https://www.auto.co.il/cars/seres/m5/2024/"
+  },
+  {
+   "name": "NIRO PLUS EV",
+   "kind": "B",
+   "years": [
+    2022,
+    2025
+   ],
+   "rows": [
+    [
+     150,
+     427
+    ]
+   ],
+   "source": "https://www.auto.co.il/cars/kia/niro-plus/",
+   "note": "first-generation e-Niro as sold in Israel; not the new Niro EV's figure"
+  },
+  {
+   "name": "LIMO",
+   "kind": "B",
+   "years": [
+    2022,
+    2026
+   ],
+   "rows": [
+    [
+     118,
+     450
+    ]
+   ],
+   "source": "https://images.auto.co.il/attachment/catalog/pdf/3443,.pdf",
+   "note": "EVEASY importer catalogue"
+  },
+  {
+   "name": "MIFA 7 LUXURY",
+   "kind": "B",
+   "years": [
+    2024,
+    2026
+   ],
+   "rows": [
+    [
+     180,
+     410
+    ]
+   ],
+   "source": "https://www.auto.co.il/cars/maxus/mifa-7/2024/",
+   "note": "77 kWh; the 2026 page says 415"
+  },
+  {
+   "name": "MIFA 7 PREMUM",
+   "kind": "B",
+   "years": [
+    2024,
+    2026
+   ],
+   "rows": [
+    [
+     180,
+     480
+    ]
+   ],
+   "source": "https://www.auto.co.il/cars/maxus/mifa-7/2024/",
+   "note": "90 kWh (the registry misspells the trim); the 2026 page says 486"
+  },
+  {
+   "name": "MIFA 7 PREMIUM LR",
+   "kind": "B",
+   "years": [
+    2024,
+    2026
+   ],
+   "rows": [
+    [
+     180,
+     480
+    ]
+   ],
+   "source": "https://www.auto.co.il/cars/maxus/mifa-7/2024/"
+  },
+  {
+   "name": "MIFA 7 URY LONG RAN",
+   "kind": "B",
+   "years": [
+    2024,
+    2026
+   ],
+   "rows": [
+    [
+     180,
+     480
+    ]
+   ],
+   "source": "https://www.auto.co.il/cars/maxus/mifa-7/2024/",
+   "note": "Luxury Long Range, 90 kWh (trim truncated in the registry)"
+  },
+  {
+   "name": "FRIDAY",
+   "kind": "B",
+   "years": [
+    2023,
+    2026
+   ],
+   "rows": [
+    [
+     150,
+     510
+    ]
+   ],
+   "source": "https://www.auto.co.il/cars/forthing/friday/"
+  },
+  {
+   "name": "S7",
+   "kind": "B",
+   "years": [
+    2024,
+    2026
+   ],
+   "rows": [
+    [
+     154,
+     420
+    ]
+   ],
+   "source": "https://www.auto.co.il/cars/forthing/s7/",
+   "note": "Forthing S7"
+  },
+  {
+   "name": "AVATR 11",
+   "kind": "B",
+   "years": [
+    2025,
+    2026
+   ],
+   "rows": [
+    [
+     229,
+     475
+    ],
+    [
+     423,
+     540
+    ]
+   ],
+   "source": "https://www.auto.co.il/cars/avatr/11/"
+  },
+  {
+   "name": "AION HT",
+   "kind": "B",
+   "years": [
+    2025,
+    2026
+   ],
+   "rows": [
+    [
+     180,
+     445
+    ]
+   ],
+   "source": "https://www.auto.co.il/cars/aion/ht/"
+  },
+  {
+   "name": "AION Y",
+   "kind": "B",
+   "years": [
+    2025,
+    2026
+   ],
+   "rows": [
+    [
+     150,
+     410
+    ]
+   ],
+   "source": "https://www.auto.co.il/cars/aion/y/"
+  },
+  {
+   "name": "E-JS4",
+   "kind": "B",
+   "years": [
+    2022,
+    2024
+   ],
+   "rows": [
+    [
+     140,
+     410
+    ]
+   ],
+   "source": "https://www.auto.co.il/cars/jac/e-js4/"
+  },
+  {
+   "name": "JAC 40",
+   "kind": "B",
+   "years": [
+    2024,
+    2026
+   ],
+   "rows": [
+    [
+     140,
+     410
+    ]
+   ],
+   "source": "https://www.auto.co.il/cars/jac/40/"
+  },
+  {
+   "name": "JAC 30",
+   "kind": "B",
+   "years": [
+    2024,
+    2026
+   ],
+   "rows": [
+    [
+     99,
+     374
+    ]
+   ],
+   "source": "https://www.auto.co.il/cars/jac/30/"
+  },
+  {
+   "name": "ESCALADE IQ",
+   "kind": "B:EPA",
+   "years": [
+    2025,
+    2026
+   ],
+   "rows": [
+    [
+     552,
+     740
+    ]
+   ],
+   "source": "https://www.auto.co.il/cars/cadillac/escalade-iq/",
+   "note": "US-cycle figure; no WLTP exists"
+  },
+  {
+   "name": "C-HR PLUS",
+   "kind": "B",
+   "years": [
+    2026,
+    2026
+   ],
+   "rows": [
+    [
+     123,
+     458
+    ],
+    [
+     165,
+     607
+    ],
+    [
+     252,
+     502
+    ]
+   ],
+   "source": "https://www.queenoftheroad.co.il/%d7%98%d7%95%d7%99%d7%95%d7%98%d7%94-chr-%d7%97%d7%a9%d7%9e%d7%9c%d7%99%d7%aa/",
+   "note": "607 is the 77 kWh FWD on 18-inch wheels (Toyota UK lists ~558 on 20-inch)"
+  },
+  {
+   "name": "P7 PLUS",
+   "kind": "B",
+   "years": [
+    2026,
+    2026
+   ],
+   "rows": [
+    [
+     230,
+     530
+    ]
+   ],
+   "source": "https://www.auto.co.il/cars/xpeng/plusp7/"
+  },
+  {
+   "name": "EHS5 CORE",
+   "kind": "B",
+   "years": [
+    2026,
+    2026
+   ],
+   "rows": [
+    [
+     210,
+     426
+    ]
+   ],
+   "source": "https://www.auto.co.il/articles/car-news/local-news/hongqi-ehs5-in-israel/"
+  },
+  {
+   "name": "EHS5 LONG RANGE",
+   "kind": "B",
+   "years": [
+    2026,
+    2026
+   ],
+   "rows": [
+    [
+     210,
+     550
+    ]
+   ],
+   "source": "https://www.auto.co.il/cars/hongqi/ehs5/2026"
+  },
+  {
+   "name": "EHS5 PREFORMANCE",
+   "kind": "B",
+   "years": [
+    2026,
+    2026
+   ],
+   "rows": [
+    [
+     412,
+     515
+    ]
+   ],
+   "source": "https://www.auto.co.il/cars/hongqi/ehs5/2026",
+   "note": "sources say 515 or 522; the lower is used (registry misspells the trim)"
+  },
+  {
+   "name": "EDELIVER 5 L1H1",
+   "kind": "B",
+   "years": [
+    2024,
+    2026
+   ],
+   "rows": [
+    [
+     120,
+     339
+    ]
+   ],
+   "source": "https://www.auto.co.il/cars/maxus/e-deliver-5/"
+  },
+  {
+   "name": "EDELIVER 5 L2H1",
+   "kind": "B",
+   "years": [
+    2024,
+    2026
+   ],
+   "rows": [
+    [
+     120,
+     324
+    ]
+   ],
+   "source": "https://www.auto.co.il/cars/maxus/e-deliver-5/"
+  },
+  {
+   "name": "EDELIVER 5 L1H2",
+   "kind": "B",
+   "years": [
+    2024,
+    2026
+   ],
+   "rows": [
+    [
+     120,
+     316
+    ]
+   ],
+   "source": "https://www.auto.co.il/cars/maxus/e-deliver-5/"
+  },
+  {
+   "name": "EDELIVER 3",
+   "kind": "B",
+   "years": [
+    2021,
+    2026
+   ],
+   "rows": [
+    [
+     88,
+     228
+    ],
+    [
+     88,
+     238
+    ],
+    [
+     118,
+     269
+    ]
+   ],
+   "source": "https://www.auto.co.il/cars/maxus/e-deliver-3/",
+   "note": "short/long bodies share the 120 hp motor; the shorter range wins the tie"
+  },
+  {
+   "name": "ETERRON 9",
+   "kind": "B",
+   "years": [
+    2025,
+    2026
+   ],
+   "rows": [
+    [
+     325,
+     432
+    ]
+   ],
+   "source": "https://www.auto.co.il/cars/maxus/eterron-9/"
+  },
+  {
+   "name": "DREAM",
+   "kind": "B",
+   "years": [
+    2024,
+    2026
+   ],
+   "rows": [
+    [
+     319,
+     480
+    ]
+   ],
+   "source": "https://www.auto.co.il/cars/voyah/dream/2025/",
+   "note": "Voyah Dream"
+  },
+  {
+   "name": "EU5",
+   "kind": "B:NEDC",
+   "years": [
+    2025,
+    2026
+   ],
+   "rows": [
+    [
+     118,
+     401
+    ]
+   ],
+   "source": "https://www.auto.co.il/cars/baic/eu5/",
+   "note": "only an NEDC figure is published; the site's 340 km WLTP is its own conversion"
+  },
+  {
+   "name": "TIGGO8PRO",
+   "kind": "P",
+   "years": [
+    2025,
+    2026
+   ],
+   "rows": [
+    [
+     null,
+     90
+    ]
+   ],
+   "source": "https://cheryisrael.co.il/TechSpecs/Chery-Tiggo8-PHEV-Brochure.pdf",
+   "note": "18.3 kWh, importer brochure"
+  },
+  {
+   "name": "NIRO PLUS",
+   "kind": "P",
+   "years": [
+    2022,
+    2024
+   ],
+   "rows": [
+    [
+     null,
+     49
+    ]
+   ],
+   "source": "https://www.cartube.co.il/images/mifrat/kia/mifrat-niro-plus-mifrat-2023.pdf",
+   "note": "8.9 kWh first-generation Niro PHEV, Kia Israel sheet; 65 is the city figure, not this"
+  },
+  {
+   "name": "SEALION 5 COMFORT",
+   "kind": "P",
+   "years": [
+    2025,
+    2026
+   ],
+   "rows": [
+    [
+     null,
+     63
+    ]
+   ],
+   "source": "https://bydauto.co.il/wp-content/uploads/2025/08/mifrat-sealion_5-DM-i_08.2026-1.pdf",
+   "note": "12.96 kWh; the pre-homologation launch sheet said 62"
+  },
+  {
+   "name": "SEALION 5 DESIGN",
+   "kind": "P",
+   "years": [
+    2025,
+    2026
+   ],
+   "rows": [
+    [
+     null,
+     89
+    ]
+   ],
+   "source": "https://bydauto.co.il/wp-content/uploads/2025/08/mifrat-sealion_5-DM-i_08.2026-1.pdf",
+   "note": "18.3 kWh; the pre-homologation launch sheet said 86"
+  },
+  {
+   "name": "ARRIZO 8",
+   "kind": "P",
+   "years": [
+    2024,
+    2025
+   ],
+   "rows": [
+    [
+     null,
+     105
+    ]
+   ],
+   "source": "https://static.auto.co.il/media/c0macigb/chery-arrizo8-brochure.pdf",
+   "note": "18.3 kWh, importer brochure 12.2024"
+  },
+  {
+   "name": "ARRIZO 8",
+   "kind": "P",
+   "years": [
+    2026,
+    2026
+   ],
+   "rows": [
+    [
+     null,
+     102
+    ]
+   ],
+   "source": "https://static.auto.co.il/media/xd4exejk/chery-arrizo-8-brochure-web-2026.pdf",
+   "note": "18.4 kWh, importer brochure 12.2025; the model-year cutover is inferred from the brochure dates"
+  },
+  {
+   "name": "OMODA 7",
+   "kind": "P",
+   "years": [
+    2025,
+    2026
+   ],
+   "rows": [
+    [
+     null,
+     92
+    ]
+   ],
+   "source": "https://omoda.co.il/models/omoda7/",
+   "note": "importer (Colmobil) catalogue"
+  },
+  {
+   "name": "SEAL 5",
+   "kind": "P",
+   "years": [
+    2025,
+    2026
+   ],
+   "rows": [
+    [
+     null,
+     100
+    ]
+   ],
+   "source": "https://bydauto.co.il/wp-content/uploads/2024/12/mifrat-seal-5-dmi.pdf",
+   "note": "18.3 kWh, importer sheet"
+  },
+  {
+   "name": "S05",
+   "kind": "P",
+   "years": [
+    2026,
+    2026
+   ],
+   "rows": [
+    [
+     null,
+     100
+    ]
+   ],
+   "source": "https://www.changan.co.il/pages/deepal-s05-phev",
+   "note": "Deepal S05 plug-in, 18.4 kWh"
+  },
+  {
+   "name": "MAGE",
+   "kind": "P",
+   "years": [
+    2026,
+    2026
+   ],
+   "rows": [
+    [
+     null,
+     81
+    ]
+   ],
+   "source": "https://dongfeng.co.il/wp-content/uploads/2026/07/40486-Dongfend-Mage.pdf",
+   "note": "17 kWh, importer sheet (pre-homologation data)"
+  },
+  {
+   "name": "COFFEE 01",
+   "kind": "P",
+   "years": [
+    2022,
+    2024
+   ],
+   "rows": [
+    [
+     null,
+     146
+    ]
+   ],
+   "source": "https://samelet.com/ebooks/Wey_catalog_1222.pdf",
+   "note": "WEY; the catalogue footnotes the figure to the Premium trim"
+  },
+  {
+   "name": "COFFEE 02",
+   "kind": "P",
+   "years": [
+    2023,
+    2024
+   ],
+   "rows": [
+    [
+     null,
+     124
+    ]
+   ],
+   "source": "https://www.cartube.co.il/images/mifrat/wey/wey-coffee-02-mifrat-2023-07.pdf",
+   "note": "WEY; read against the Premium trim"
+  }
+ ]
+}

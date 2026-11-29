@@ -26,7 +26,13 @@ extension LookupResult {
             all.append(ReportFact(label: "הספק", value: String(hp), unit: "כ״ס",
                                   systemImage: "gauge.with.needle.fill"))
         }
-        if let gearbox = spec?.gearbox {
+        // A chargeable car leads with its electric range instead of the
+        // gearbox (always automatic there, and still in the spec rows), so
+        // the range is never the fact that falls off the six-tile grid.
+        if let range = electricRangeKm {
+            all.append(ReportFact(label: "טווח חשמלי", value: String(range), unit: "ק״מ",
+                                  systemImage: "battery.100percent"))
+        } else if let gearbox = spec?.gearbox {
             all.append(ReportFact(label: "תיבת הילוכים", value: gearbox,
                                   systemImage: "gearshift.layout.sixspeed"))
         }
@@ -37,10 +43,6 @@ extension LookupResult {
             all.append(ReportFact(label: "בטסט האחרון",
                                   value: km.formatted(.number.locale(Locale(identifier: "en_US"))),
                                   unit: "ק״מ", systemImage: "road.lanes"))
-        }
-        if let range = electricRangeKm {
-            all.append(ReportFact(label: "טווח חשמלי", value: String(range), unit: "ק״מ",
-                                  systemImage: "battery.100percent"))
         }
         if let seats = spec?.seats {
             all.append(ReportFact(label: "מושבים", value: String(seats),

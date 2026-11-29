@@ -60,6 +60,9 @@ struct DataScannerRepresentable: UIViewControllerRepresentable {
     let onCandidate: (PlateRecognizer.Candidate?) -> Void
     /// Called when the scanner cannot start (e.g. camera permission denied).
     let onUnavailable: () -> Void
+    /// Lot mode: keep scanning after a plate is accepted instead of stopping
+    /// at the first one. The same plate is not reported twice in a row.
+    var continuous = false
 
     func makeUIViewController(context: Context) -> PlateScannerHostController {
         let scanner = DataScannerViewController(
@@ -91,12 +94,17 @@ struct DataScannerRepresentable: UIViewControllerRepresentable {
     }
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(onPlateFound: onPlateFound, onCandidate: onCandidate)
+        Coordinator(onPlateFound: onPlateFound, onCandidate: onCandidate,
+                    continuous: continuous)
     }
 
     final class Coordinator: NSObject, DataScannerViewControllerDelegate {
         private let onPlateFound: (String) -> Void
         private let onCandidate: (PlateRecognizer.Candidate?) -> Void
+        private let continuous: Bool
+        /// Continuous mode: when each plate was last reported, so a car that
+        /// stays in view is not added over and over.
+        private var reportedAt: [String: Date] = [:]
         private var lastCandidate: String?
         private var stableCount = 0
         private var accepted = false
@@ -107,9 +115,11 @@ struct DataScannerRepresentable: UIViewControllerRepresentable {
         var viewSize: CGSize = .zero
 
         init(onPlateFound: @escaping (String) -> Void,
-             onCandidate: @escaping (PlateRecognizer.Candidate?) -> Void) {
+             onCandidate: @escaping (PlateRecognizer.Candidate?) -> Void,
+             continuous: Bool = false) {
             self.onPlateFound = onPlateFound
             self.onCandidate = onCandidate
+            self.continuous = continuous
         }
 
         func dataScanner(_ dataScanner: DataScannerViewController,
@@ -211,7 +221,15 @@ struct DataScannerRepresentable: UIViewControllerRepresentable {
 
         private func accept(_ plate: String) {
             guard !accepted else { return }
-            accepted = true
+            if continuous {
+                // Stay armed for the next car; ignore this one for a while.
+                lastCandidate = nil
+                stableCount = 0
+                if let last = reportedAt[plate], Date().timeIntervalSince(last) < 8 { return }
+                reportedAt[plate] = Date()
+            } else {
+                accepted = true
+            }
             UINotificationFeedbackGenerator().notificationOccurred(.success)
             let onPlateFound = onPlateFound
             DispatchQueue.main.async { onPlateFound(plate) }
@@ -336,21 +354,8 @@ struct PlateScannerSheet: View {
     /// window is `PlateViewfinder.cutout` — the same rect the recognizer
     /// accepts text in, so what the user sees is what gets read.
     private var viewfinderOverlay: some View {
-        GeometryReader { proxy in
-            let cutout = PlateViewfinder.cutout(in: proxy.size)
-            ZStack {
-                Color.black.opacity(0.45)
-                RoundedRectangle(cornerRadius: Theme.Radius.plate, style: .continuous)
-                    .frame(width: cutout.width, height: cutout.height)
-                    .blendMode(.destinationOut)
-                RoundedRectangle(cornerRadius: Theme.Radius.plate, style: .continuous)
-                    .strokeBorder(Theme.Colors.plateYellow, lineWidth: 3)
-                    .frame(width: cutout.width, height: cutout.height)
-            }
-            .compositingGroup()
-        }
-        .ignoresSafeArea()
-        .allowsHitTesting(false) // let taps reach the scanner's tap-to-accept
+        PlateViewfinderOverlay()
+            .ignoresSafeArea()
     }
 
     // MARK: - Permission fallback
@@ -386,5 +391,29 @@ struct PlateScannerSheet: View {
         .padding(Theme.Spacing.xl)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Theme.Colors.background.ignoresSafeArea())
+    }
+}
+
+
+/// Dimmed overlay with a clear plate-aspect window in the middle. The window
+/// is `PlateViewfinder.cutout` — the same rect the recognizer accepts text in,
+/// so what the user sees is what gets read. Shared by the scanner sheet and
+/// lot mode.
+struct PlateViewfinderOverlay: View {
+    var body: some View {
+        GeometryReader { proxy in
+            let cutout = PlateViewfinder.cutout(in: proxy.size)
+            ZStack {
+                Color.black.opacity(0.45)
+                RoundedRectangle(cornerRadius: Theme.Radius.plate, style: .continuous)
+                    .frame(width: cutout.width, height: cutout.height)
+                    .blendMode(.destinationOut)
+                RoundedRectangle(cornerRadius: Theme.Radius.plate, style: .continuous)
+                    .strokeBorder(Theme.Colors.plateYellow, lineWidth: 3)
+                    .frame(width: cutout.width, height: cutout.height)
+            }
+            .compositingGroup()
+        }
+        .allowsHitTesting(false) // let taps reach the scanner's tap-to-accept
     }
 }

@@ -38,6 +38,7 @@ final class SearchViewModel {
     private(set) var history: SearchHistoryStore
     private(set) var snapshots: SnapshotStore
     private(set) var myCar: MyCarStore
+    private(set) var lot: LotStore
 
     /// True right after a *scanned* plate couldn't be looked up because the
     /// network is down (and no snapshot exists): the search screen shows a
@@ -54,13 +55,15 @@ final class SearchViewModel {
         history: SearchHistoryStore = .load(),
         defaults: UserDefaults = .standard,
         snapshots: SnapshotStore = .load(),
-        myCar: MyCarStore = .load()
+        myCar: MyCarStore = .load(),
+        lot: LotStore = .load()
     ) {
         self.service = service
         self.history = history
         self.defaults = defaults
         self.snapshots = snapshots
         self.myCar = myCar
+        self.lot = lot
     }
 
     /// The parsed plate number, or `nil` when input is not 6–8 digits.
@@ -241,6 +244,56 @@ final class SearchViewModel {
     /// pin-time seeding) so the UI reflects the latest status.
     func reloadMyCar() {
         myCar = .load()
+    }
+
+    // MARK: - Lot mode (shortlist)
+
+    /// Adds a plate to the lot shortlist. Returns false when it was already there.
+    @discardableResult
+    func addToLot(plate: Int) -> Bool {
+        guard !lot.contains(plate) else { return false }
+        lot = lot.adding(plate: plate)
+        lot.save(defaults: defaults)
+        return true
+    }
+
+    func removeFromLot(plate: Int) {
+        lot = lot.removing(plate: plate)
+        lot.save(defaults: defaults)
+    }
+
+    func clearLot() {
+        lot = lot.clearing()
+        lot.save(defaults: defaults)
+    }
+
+    /// Looks a plate up without touching the screen state or the clipboard:
+    /// the lot list fills in behind the camera. A success is stored as a
+    /// snapshot and in the history, so its report opens instantly afterwards
+    /// and the comparison works offline.
+    @MainActor
+    func lookupForLot(plate: Int) async -> Result<LookupResult, VehicleError> {
+        if let snap = snapshots.snapshot(for: plate),
+           Date().timeIntervalSince(snap.savedAt) < 3600 {
+            return .success(snap.result)
+        }
+        do {
+            let result = try await service.lookup(plate: plate)
+            history = history.recording(
+                plate: plate,
+                manufacturer: result.vehicle.manufacturer,
+                model: result.vehicle.model,
+                year: result.vehicle.year)
+            history.save(defaults: defaults)
+            snapshots = snapshots.saving(result, for: plate)
+            snapshots.save()
+            return .success(result)
+        } catch let error as VehicleError {
+            if let snap = snapshots.snapshot(for: plate) { return .success(snap.result) }
+            return .failure(error)
+        } catch {
+            return .failure(.server(String(describing: error)))
+        }
     }
 
     func removeHistory(plate: Int) {

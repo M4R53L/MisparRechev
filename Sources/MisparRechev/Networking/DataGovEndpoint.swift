@@ -126,6 +126,22 @@ enum DataGovEndpoint {
         return components.url!
     }
 
+    /// כלי רכב עם תג חניה לנכה — plates with a disabled-parking permit.
+    /// Filter-indexed by `MISPAR RECHEV` (UPPERCASE, with a space; plate as a
+    /// JSON string). A record means a permit exists; absence means none.
+    static let disabledPermitResourceID = "c8b9f9c8-4612-4068-934f-d4acd2e3c06e"
+
+    static func disabledPermitSearchURL(plate: Int) -> URL {
+        var components = URLComponents(url: base, resolvingAgainstBaseURL: false)!
+        let filters = #"{"MISPAR RECHEV":"\#(plate)"}"#
+        components.queryItems = [
+            URLQueryItem(name: "resource_id", value: disabledPermitResourceID),
+            URLQueryItem(name: "filters", value: filters),
+            URLQueryItem(name: "limit", value: "1")
+        ]
+        return components.url!
+    }
+
     /// Builds a `datastore_search` URL using a full-text `q` query for the
     /// plate. Used for the ownership resource, which is not filter-indexed.
     static func searchURLWithQuery(resourceID: String, plate: Int, limit: Int = 100) -> URL {

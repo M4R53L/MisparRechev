@@ -44,6 +44,10 @@ struct VehicleSpec: Codable, Equatable {
     let kamut_CO2: Double?
     /// פליטת CO2 בגרם/ק"מ בתקן WLTP — בדגמים חדשים; null בישנים.
     let CO2_WLTP: Double?
+    /// פליטת CO2 עירונית / בין־עירונית (NEDC) — בדגמים ישנים בלבד. Defaulted
+    /// `var`s so the memberwise initializer and stored snapshots keep working.
+    var kamut_CO2_city: Double? = nil
+    var kamut_CO2_hway: Double? = nil
 
     // Safety equipment.
     /// מספר כריות אוויר.

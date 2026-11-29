@@ -12,8 +12,14 @@ struct LookupResult: Codable, Equatable {
     let ownership: [OwnershipRecord]
     let recalls: [RecallRecord]
     let prices: [NewCarPrice]
-    /// WLTP electric range (km) for EVs / plug-in hybrids, from the EEA's EU
-    /// registration data (see `ElectricRange`). Defaulted so pre-existing
-    /// call sites and stored snapshots keep working.
+    /// Electric range (km) for EVs / plug-in hybrids (see `ElectricRange`).
+    /// Defaulted so pre-existing call sites and stored snapshots keep
+    /// working.
     var electricRangeKm: Int? = nil
+    /// The test cycle `electricRangeKm` was measured on; nil in snapshots
+    /// stored before the field existed, which were all WLTP.
+    var electricRangeStandard: ElectricRange.Standard? = nil
+    /// Disabled-parking permit registered to the plate, when there is one.
+    /// Defaulted for the same reason as `electricRangeKm`.
+    var disabledPermit: DisabledPermit? = nil
 }

@@ -13,6 +13,16 @@ struct OwnershipRecord: Codable, Hashable {
     var ownerType: String? {
         baalut?.trimmingCharacters(in: .whitespacesAndNewlines).nonEmpty
     }
+
+    /// A dealer (סוחר) holding the car between owners. In Israel these
+    /// periods are not counted as a "hand" (יד).
+    var isDealer: Bool { ownerType?.contains("סוחר") ?? false }
+}
+
+extension Array where Element == OwnershipRecord {
+    /// Number of owners ("ידיים") as counted in Israel: every record except
+    /// dealer periods. E.g. 64986301: החכר, פרטי, 3× סוחר, פרטי → 3.
+    var ownerCount: Int { filter { !$0.isDealer }.count }
 }
 
 private extension String {

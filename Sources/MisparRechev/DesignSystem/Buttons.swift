@@ -66,3 +66,33 @@ struct PlateKeyButtonStyle: ButtonStyle {
             .animation(.easeOut(duration: 0.08), value: pressed)
     }
 }
+
+/// Press feedback for the result screen's floating dock: a small push-in,
+/// dimmed when disabled. Carries no fill of its own (the plate or the glass
+/// capsule around it is the surface).
+struct DockPressStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .opacity(isEnabled ? (configuration.isPressed ? 0.75 : 1) : 0.4)
+            .scaleEffect(configuration.isPressed ? 0.96 : 1)
+            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+    }
+}
+
+extension View {
+    /// Floating dock surface: Liquid Glass on iOS 26+, a material capsule
+    /// with a hairline before that.
+    @ViewBuilder
+    func dockGlass() -> some View {
+        if #available(iOS 26.0, *) {
+            self.glassEffect(.regular, in: Capsule())
+        } else {
+            self
+                .background(.regularMaterial, in: Capsule())
+                .overlay(Capsule().strokeBorder(Theme.Colors.divider, lineWidth: 0.5))
+                .cardShadow()
+        }
+    }
+}

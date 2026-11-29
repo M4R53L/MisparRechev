@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Last reported mileage + engine number.
+/// Last reported mileage.
 struct MileageView: View {
     let history: VehicleHistory
 
@@ -11,10 +11,6 @@ struct MileageView: View {
                         systemImage: "speedometer", monospaced: true)
             } else {
                 InfoRow(label: "קילומטראז׳", value: "קילומטראז׳ לא מדווח")
-            }
-            if let manoa = history.mispar_manoa, !manoa.isEmpty {
-                InfoRow(label: "מספר מנוע", value: manoa,
-                        systemImage: "gearshape.2.fill", monospaced: true)
             }
         }
     }

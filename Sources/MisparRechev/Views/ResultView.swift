@@ -11,7 +11,9 @@ struct ResultView: View {
     let recalls: [RecallRecord]
     let prices: [NewCarPrice]
     let electricRangeKm: Int?
+    var electricRangeStandard: ElectricRange.Standard? = nil
     let freshness: DataFreshness
+    var disabledPermit: DisabledPermit? = nil
 
     @State private var isShowingCompare = false
     @State private var pdfURL: URL?
@@ -19,6 +21,16 @@ struct ResultView: View {
     /// User-entered current value for this plate (nil → automatic estimate).
     /// Loaded from / saved to `PriceOverrideStore`.
     @State private var manualPrice: Int?
+
+    /// The report below the key facts is split into three short tabs
+    /// instead of one long scroll.
+    private enum ReportTab: String, CaseIterable, Identifiable {
+        case summary = "סיכום"
+        case history = "היסטוריה"
+        case specs = "מפרט"
+        var id: String { rawValue }
+    }
+    @State private var tab: ReportTab = .summary
 
     /// Transient "plate copied to clipboard" toast, shown once per result.
     @State private var showsCopiedNotice = false
@@ -28,14 +40,21 @@ struct ResultView: View {
     private var fullResult: LookupResult {
         LookupResult(vehicle: vehicle, spec: spec, mileage: mileage,
                      ownership: ownership, recalls: recalls,
-                     prices: prices, electricRangeKm: electricRangeKm)
+                     prices: prices, electricRangeKm: electricRangeKm,
+                     electricRangeStandard: electricRangeStandard,
+                     disabledPermit: disabledPermit)
     }
 
     var body: some View {
         scrollContent
+            .safeAreaInset(edge: .bottom, spacing: 0) { actionDock }
             .navigationTitle(PlateFormat.dashed(vehicle.mispar_rechev))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                // The plate rides in the bar, so the hero need not repeat it.
+                ToolbarItem(placement: .principal) {
+                    PlateView(number: String(vehicle.mispar_rechev), size: .compact)
+                }
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     pinButton
                     ShareLink(item: shareSummary,
@@ -70,6 +89,7 @@ struct ResultView: View {
                                                        manualValue: newValue)
             }
             .task(id: vehicle.mispar_rechev) {
+                tab = .summary
                 withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
                     showsCopiedNotice = true
                 }
@@ -86,39 +106,66 @@ struct ResultView: View {
 
     private var scrollContent: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: Theme.Spacing.xl) {
-                VStack(alignment: .leading, spacing: Theme.Spacing.m) {
-                    hero
-                    if case .snapshot(let savedAt) = freshness {
-                        SnapshotNoticeBanner(savedAt: savedAt)
-                    }
-                    if vehicle.isDeregistered {
-                        DeregisteredBannerView(bitulDate: vehicle.bitul_dt)
-                    }
-                    if !recalls.isEmpty {
-                        RecallWarningView(recalls: recalls)
-                    }
-                    testStatus
-                    keyFacts
+            LazyVStack(alignment: .leading, spacing: Theme.Spacing.m,
+                       pinnedViews: [.sectionHeaders]) {
+                hero
+                if case .snapshot(let savedAt) = freshness {
+                    SnapshotNoticeBanner(savedAt: savedAt)
                 }
-                if !prices.isEmpty {
-                    PriceView(prices: prices, vehicle: vehicle, manualValue: $manualPrice)
+                if vehicle.isDeregistered {
+                    DeregisteredBannerView(bitulDate: vehicle.bitul_dt)
                 }
-                ownershipSection
-                licensingSection
-                rowsSection("הרכב", systemImage: "car.fill", rows: carRows)
-                rowsSection("מנוע והנעה", systemImage: "engine.combustion.fill", rows: engineRows)
-                rowsSection("משקל וגרירה", systemImage: "scalemass.fill", rows: weightRows)
-                environmentSection
-                safetySection
-                identifiersSection
-                footerActions
+                if !recalls.isEmpty {
+                    RecallWarningView(recalls: recalls)
+                }
+                testStatus
+                keyFacts
+
+                Section {
+                    VStack(alignment: .leading, spacing: Theme.Spacing.xl) {
+                        tabContent
+                        footerActions
+                    }
+                    .padding(.top, Theme.Spacing.xs)
+                } header: {
+                    tabPicker
+                }
             }
             .padding(.horizontal, Theme.Spacing.l)
             .padding(.top, Theme.Spacing.s)
             .padding(.bottom, Theme.Spacing.xxl)
         }
         .background(Theme.Colors.background.ignoresSafeArea())
+    }
+
+    /// Stays pinned under the navigation bar once the key facts scroll away.
+    private var tabPicker: some View {
+        Picker("חלק בדוח", selection: $tab) {
+            ForEach(ReportTab.allCases) { tab in
+                Text(tab.rawValue).tag(tab)
+            }
+        }
+        .pickerStyle(.segmented)
+        .padding(.vertical, Theme.Spacing.s)
+        .background(Theme.Colors.background)
+    }
+
+    @ViewBuilder
+    private var tabContent: some View {
+        switch tab {
+        case .summary:
+            VerdictCard(verdict: BuyingVerdict.assess(fullResult))
+            if !prices.isEmpty {
+                PriceView(result: fullResult, manualValue: $manualPrice)
+            }
+        case .history:
+            ownershipSection
+            licensingSection
+        case .specs:
+            specSection
+            safetySection
+            identifiersSection
+        }
     }
 
     // MARK: - Copied-to-clipboard notice
@@ -142,49 +189,44 @@ struct ResultView: View {
 
     /// Who the car is: maker badge, make + model, year and trim, and the plate.
     private var hero: some View {
-        VStack(spacing: Theme.Spacing.l) {
-            HStack(alignment: .center, spacing: Theme.Spacing.m) {
-                BrandLogo(brand: vehicle.brand, fallbackName: vehicle.manufacturer, size: 64)
+        HStack(alignment: .center, spacing: Theme.Spacing.m) {
+            BrandLogo(brand: vehicle.brand, fallbackName: vehicle.manufacturer, size: 52)
 
-                VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
-                    Text(vehicle.reportTitle)
-                        .font(Theme.Typography.title)
-                        .foregroundStyle(Theme.Colors.textPrimary)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(vehicle.reportTitle)
+                    .font(Theme.Typography.title)
+                    .foregroundStyle(Theme.Colors.textPrimary)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                ForEach([heroSubtitle, heroImportLine].compactMap { $0 }, id: \.self) { line in
+                    Text(verbatim: line)
+                        .font(Theme.Typography.caption)
+                        .foregroundStyle(Theme.Colors.textSecondary)
                         .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
-
-                    if let subtitle = heroSubtitle {
-                        Text(subtitle)
-                            .font(Theme.Typography.body)
-                            .foregroundStyle(Theme.Colors.textSecondary)
-                            .multilineTextAlignment(.leading)
-                    }
                 }
-                Spacer(minLength: 0)
             }
-            .accessibilityElement(children: .combine)
-
-            PlateView(number: String(vehicle.mispar_rechev))
-                .frame(maxWidth: .infinity)
-
-            if let importType = vehicle.importType {
-                Text([importType, vehicle.countryOfManufacture].compactMap { $0 }.joined(separator: ", "))
-                    .font(Theme.Typography.captionBold)
-                    .foregroundStyle(Theme.Colors.textSecondary)
-                    .frame(maxWidth: .infinity)
-            }
+            Spacer(minLength: 0)
         }
         .padding(Theme.Spacing.l)
         .background(
             RoundedRectangle(cornerRadius: Theme.Radius.large, style: .continuous)
                 .fill(Theme.Colors.surface)
         )
+        .accessibilityElement(children: .combine)
     }
 
-    /// "2008, רמת גימור S" — year and trim under the title.
+    /// "יבוא אישי, גרמניה": shown only for vehicles with an import type.
+    private var heroImportLine: String? {
+        guard let importType = vehicle.importType else { return nil }
+        return [importType, vehicle.countryOfManufacture].compactMap { $0 }.joined(separator: ", ")
+    }
+
+    /// "רמת גימור S" under the title; the year joins it only when the key
+    /// facts grid is not there to show it.
     private var heroSubtitle: String? {
         var parts: [String] = []
-        if let year = vehicle.year { parts.append(year) }
+        if !inGrid("שנת ייצור"), let year = vehicle.year { parts.append(year) }
         if let trim = vehicle.trimLevel { parts.append("רמת גימור \(trim)") }
         return parts.isEmpty ? nil : parts.joined(separator: ", ")
     }
@@ -335,20 +377,6 @@ struct ResultView: View {
         return Row(label: label, value: String(value), unit: unit, numeric: true)
     }
 
-    /// A titled group of label/value rows; the whole group hides when none of
-    /// its rows has data.
-    @ViewBuilder
-    private func rowsSection(_ title: String, systemImage: String, rows: [Row?]) -> some View {
-        let present = rows.compactMap { $0 }
-        if !present.isEmpty {
-            InfoCard(title: title, systemImage: systemImage) {
-                ForEach(present) { r in
-                    InfoRow(label: r.label, value: r.value, unit: r.unit, monospaced: r.numeric)
-                }
-            }
-        }
-    }
-
     /// Engine cc / gross weight exist in both the registration record and the
     /// model-spec sheet; the registration value wins, the spec fills gaps.
     private var displacementCC: Int? { vehicle.nefach_manoa ?? spec?.displacementCC }
@@ -356,26 +384,40 @@ struct ResultView: View {
         vehicle.mishkal_kolel.flatMap { $0 > 0 ? $0 : nil } ?? spec?.grossWeightKg
     }
 
+    private var fuelConsumption: FuelConsumption? {
+        FuelConsumption.estimate(vehicle: vehicle, spec: spec)
+    }
+
+    /// Labels of the facts the key facts grid shows. Each fact has one home:
+    /// the sections below skip whatever the hero or the grid already says.
+    private var gridLabels: Set<String> { Set(fullResult.headlineFacts.map(\.label)) }
+    private func inGrid(_ label: String) -> Bool { gridLabels.contains(label) }
+
+    /// Maker, model and trim live in the hero, as do import type and country
+    /// when the import line is shown.
     private var carRows: [Row?] {
-        [row("יצרן", vehicle.manufacturer),
-         row("דגם", vehicle.model),
-         row("רמת גימור", vehicle.trimLevel),
-         row("שנת ייצור", vehicle.year, numeric: true),
-         row("צבע", vehicle.tzeva_rechev),
-         row("סוג רכב", vehicle.vehicleType),
-         row("מרכב", spec?.bodyType),
-         row("דלתות", spec?.doors),
-         row("מושבים", spec?.seats),
-         row("ארץ ייצור", vehicle.countryOfManufacture),
-         row("סוג יבוא", vehicle.importType)]
+        let heroShowsImport = vehicle.importType != nil
+        return [inGrid("צבע") ? nil : row("צבע", vehicle.tzeva_rechev),
+                row("סוג רכב", vehicle.vehicleType),
+                row("מרכב", spec?.bodyType),
+                row("דלתות", spec?.doors),
+                inGrid("מושבים") ? nil : row("מושבים", spec?.seats),
+                heroShowsImport ? nil : row("ארץ ייצור", vehicle.countryOfManufacture)]
     }
 
     private var engineRows: [Row?] {
-        [row("סוג דלק", vehicle.sug_delek_nm),
-         row("הספק", spec?.horsepower, unit: "כ״ס"),
+        // The range row stays even with its tile: it names the test standard.
+        [inGrid("דלק") ? nil : row("סוג דלק", vehicle.sug_delek_nm),
+         inGrid("הספק") ? nil : row("הספק", spec?.horsepower, unit: "כ״ס"),
          row("נפח מנוע", displacementCC, unit: "סמ״ק"),
-         row("טווח חשמלי (WLTP)", electricRangeKm, unit: "ק״מ"),
-         row("תיבת הילוכים", spec?.gearbox),
+         row("צריכת דלק משולבת", fuelConsumption.map { FuelConsumption.kmPerLitre($0.combined) },
+             unit: "ק״מ לליטר", numeric: true),
+         row("צריכת דלק בעיר", fuelConsumption?.city.map(FuelConsumption.kmPerLitre),
+             unit: "ק״מ לליטר", numeric: true),
+         row("צריכת דלק בין־עירונית", fuelConsumption?.highway.map(FuelConsumption.kmPerLitre),
+             unit: "ק״מ לליטר", numeric: true),
+         row(ElectricRange.label(electricRangeStandard), electricRangeKm, unit: "ק״מ"),
+         inGrid("תיבת הילוכים") ? nil : row("תיבת הילוכים", spec?.gearbox),
          row("הנעה", spec?.driveType),
          row("טכנולוגיית הנעה", spec?.driveTechnology),
          row("דגם מנוע", vehicle.engineModel)]
@@ -398,11 +440,20 @@ struct ResultView: View {
         let lastTest = vehicle.mivchan_acharon_dt.flatMap { raw -> String? in
             raw.isEmpty ? nil : (SearchViewModel.displayDate(raw) ?? raw)
         }
-        let hasAny = vehicle.tokef_dt != nil || vehicle.tokef_rishuy != nil
+        let permit: String? = disabledPermit.map { permit in
+            guard let issued = SearchViewModel.displayDate(permit.issuedOnString) else { return "יש" }
+            return "יש, הונפק ב־\(issued)"
+        }
+        // The test banner at the top already gives the test's validity.
+        let bannerShowsTest = !vehicle.isDeregistered
+            && vehicle.tokef_dt.flatMap(SearchViewModel.parse) != nil
+        let showsTestRow = vehicle.tokef_dt != nil && !bannerShowsTest
+        let hasAny = showsTestRow || vehicle.tokef_rishuy != nil
             || onRoad != nil || lastTest != nil || vehicle.ownershipType != nil
+            || permit != nil
         if hasAny {
             InfoCard(title: "רישוי ובדיקות", systemImage: "doc.text.fill") {
-                if vehicle.tokef_dt != nil {
+                if showsTestRow {
                     rowWithBadge(label: "תוקף טסט", date: vehicle.tokef_dt,
                                  validity: SearchViewModel.validity(of: vehicle.tokef_dt))
                 }
@@ -413,6 +464,7 @@ struct ResultView: View {
                 InfoRow(label: "מבחן אחרון", value: lastTest, monospaced: true)
                 InfoRow(label: "מועד עלייה לכביש", value: onRoad, monospaced: true)
                 InfoRow(label: "סוג בעלות", value: vehicle.ownershipType)
+                InfoRow(label: "תו חניה לנכה", value: permit)
             }
         }
     }
@@ -434,13 +486,15 @@ struct ResultView: View {
     private var ownershipSection: some View {
         let hasOwnership = !ownership.isEmpty
         let hasChanges = mileage?.changeLabels.isEmpty == false
-        let hasMileageRecord = mileage?.mileageKm != nil || mileage?.engineNumber != nil
-        let hasContent = hasOwnership || hasChanges || hasMileageRecord
+        // The last-test mileage has a tile in the key facts grid; the engine
+        // number sits with the other identifiers.
+        let showsMileage = mileage != nil && !inGrid("בטסט האחרון")
+        let hasContent = hasOwnership || hasChanges || showsMileage
 
         if hasContent {
             InfoCard(title: "היסטוריה ובעלות", systemImage: "clock.arrow.circlepath") {
                 OwnershipHistoryView(ownership: ownership, vehicle: vehicle, mileage: mileage)
-                if let m = mileage, m.mileageKm != nil || m.engineNumber != nil {
+                if let m = mileage, showsMileage {
                     Divider()
                     MileageView(history: m)
                 }
@@ -448,15 +502,65 @@ struct ResultView: View {
         }
     }
 
-    // MARK: - Environment
+    // MARK: - Spec
 
+    /// Two-up label-over-value cells: half the height of full-width rows.
+    private func specGrid(_ rows: [Row], columns: Int = 2) -> some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Theme.Spacing.m,
+                                                     alignment: .topLeading),
+                                 count: columns),
+                  alignment: .leading, spacing: Theme.Spacing.m) {
+            ForEach(rows) { r in
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(r.label)
+                        .font(Theme.Typography.caption)
+                        .foregroundStyle(Theme.Colors.textSecondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                    HStack(alignment: .firstTextBaseline, spacing: 3) {
+                        Text(r.value)
+                            .font(r.numeric ? Theme.Typography.monoValue : Theme.Typography.bodyBold)
+                            .foregroundStyle(Theme.Colors.textPrimary)
+                            .lineLimit(2)
+                            .minimumScaleFactor(0.8)
+                        if let unit = r.unit {
+                            Text(unit)
+                                .font(Theme.Typography.caption)
+                                .foregroundStyle(Theme.Colors.textSecondary)
+                                .lineLimit(1)
+                        }
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(r.label): \(r.value)\(r.unit.map { " \($0)" } ?? "")")
+            }
+        }
+    }
+
+    /// Body, engine and weights in one card: three groups of cells, a
+    /// divider between groups, then the pollution scale.
     @ViewBuilder
-    private var environmentSection: some View {
-        if vehicle.kvutzat_zihum != nil || spec?.co2Display != nil {
-            InfoCard(title: "סביבה", systemImage: "leaf.fill") {
-                InfoRow(label: "פליטת CO2", value: spec?.co2Display,
-                        unit: "גרם/ק״מ", monospaced: true)
+    private var specSection: some View {
+        let co2 = row("פליטת CO2", spec?.co2Display, unit: "גרם/ק״מ", numeric: true)
+        let groups = [carRows, engineRows, weightRows + [co2]]
+            .map { $0.compactMap { $0 } }
+            .filter { !$0.isEmpty }
+        if !groups.isEmpty || vehicle.kvutzat_zihum != nil {
+            InfoCard(title: "מפרט טכני", systemImage: "list.bullet.rectangle.fill") {
+                ForEach(Array(groups.enumerated()), id: \.offset) { index, group in
+                    if index > 0 { Divider() }
+                    // Three cells sit on one line rather than leaving an orphan.
+                    specGrid(group, columns: group.count == 3 ? 3 : 2)
+                }
+                if fuelConsumption != nil {
+                    Text("צריכת הדלק מחושבת מנתון פליטת ה־CO2 של היצרן. בנסיעה בפועל היא בדרך כלל גבוהה יותר.")
+                        .font(Theme.Typography.caption)
+                        .foregroundStyle(Theme.Colors.textTertiary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 if vehicle.kvutzat_zihum != nil {
+                    if !groups.isEmpty { Divider() }
                     PollutionScale(value: vehicle.kvutzat_zihum)
                 }
             }
@@ -477,10 +581,13 @@ struct ResultView: View {
                 if level != nil {
                     SafetyEquipmentScale(value: level)
                 }
-                InfoRow(label: "כריות אוויר", value: spec?.airbagCount.map { String($0) },
-                        monospaced: true)
-                InfoRow(label: "ABS", value: spec?.hasABS.map { $0 ? "יש" : "אין" })
-                InfoRow(label: "בקרת יציבות", value: spec?.hasStabilityControl.map { $0 ? "יש" : "אין" })
+                let basics = [row("כריות אוויר", spec?.airbagCount),
+                              row("ABS", spec?.hasABS.map { $0 ? "יש" : "אין" }),
+                              row("בקרת יציבות", spec?.hasStabilityControl.map { $0 ? "יש" : "אין" })]
+                    .compactMap { $0 }
+                if !basics.isEmpty {
+                    specGrid(basics, columns: 3)
+                }
                 if !features.isEmpty {
                     VStack(alignment: .leading, spacing: Theme.Spacing.s) {
                         Text("מערכות סיוע מתקדמות")
@@ -503,7 +610,7 @@ struct ResultView: View {
     @ViewBuilder
     private var identifiersSection: some View {
         let rows = [row("מספר שלדה", vehicle.chassis, numeric: true),
-                    row("מספר מנוע", vehicle.engineNumber, numeric: true),
+                    row("מספר מנוע", vehicle.engineNumber ?? mileage?.engineNumber, numeric: true),
                     row("קוד דגם", vehicle.degem_nm, numeric: true)].compactMap { $0 }
         if !rows.isEmpty {
             InfoCard(title: "מספרים מזהים", systemImage: "number") {
@@ -524,42 +631,129 @@ struct ResultView: View {
 
     // MARK: - Footer actions
 
+    /// The data-source line that closes the scrolling report.
     private var footerActions: some View {
-        VStack(spacing: Theme.Spacing.m) {
-            HStack(spacing: Theme.Spacing.m) {
+        Text("המידע מגיע ממאגרי משרד התחבורה באתר data.gov.il")
+            .font(Theme.Typography.caption)
+            .foregroundStyle(Theme.Colors.textTertiary)
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
+    }
+
+    /// The report's actions, docked above the bottom edge so they stay in
+    /// reach however far the report is scrolled.
+    /// The report's actions, floating over the bottom edge so they stay in
+    /// reach however far the report is scrolled. The primary action is a
+    /// blank plate (tap it to type another number); compare and PDF sit in
+    /// a quiet glass capsule beside it.
+    private var actionDock: some View {
+        HStack(spacing: Theme.Spacing.s) {
+            newSearchPlate
+            // Sized first: titles when they fit, icons only at large
+            // Dynamic Type; the plate takes whatever is left.
+            secondaryActions
+                .layoutPriority(1)
+        }
+        .padding(.horizontal, Theme.Spacing.l)
+        .padding(.top, Theme.Spacing.s)
+        .padding(.bottom, Theme.Spacing.xs)
+    }
+
+    /// Height shared by the plate and the capsule so the dock reads as one row.
+    private static let dockHeight: CGFloat = 52
+
+    private var newSearchPlate: some View {
+        Button {
+            viewModel.reset()
+        } label: {
+            PlateChrome(stripWidth: 22, cornerRadius: Theme.Radius.medium, rim: 2) {
+                HStack(spacing: Theme.Spacing.s) {
+                    Image(systemName: "magnifyingglass")
+                        .font(.system(.body, weight: .heavy))
+                    Text(verbatim: "חיפוש חדש")
+                        .font(.system(.headline, design: .rounded, weight: .heavy))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                }
+                .foregroundStyle(Theme.Colors.textOnPlate)
+                .padding(.horizontal, Theme.Spacing.m)
+                .frame(minHeight: Self.dockHeight)
+                // PlateChrome lays out left-to-right for the strip; the
+                // label itself reads right-to-left.
+                .environment(\.layoutDirection, .rightToLeft)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .cardShadow()
+        }
+        // Reserved so the capsule drops its titles before the plate's
+        // label truncates.
+        .frame(minWidth: 160)
+        .buttonStyle(DockPressStyle())
+        .accessibilityLabel("התחל חיפוש חדש")
+    }
+
+    private var secondaryActions: some View {
+        ViewThatFits(in: .horizontal) {
+            secondaryCluster(showsTitles: true)
+            secondaryCluster(showsTitles: false)
+        }
+    }
+
+    private func secondaryCluster(showsTitles: Bool) -> some View {
+        HStack(spacing: 0) {
+            Button {
+                isShowingCompare = true
+            } label: {
+                dockItem("השוואה", systemImage: "arrow.left.arrow.right", showsTitle: showsTitles)
+            }
+            .buttonStyle(DockPressStyle())
+            .accessibilityLabel("השוואה מול רכב אחר")
+
+            Capsule()
+                .fill(Theme.Colors.divider)
+                .frame(width: 1, height: 22)
+                .accessibilityHidden(true)
+
+            // Always present so the dock never shifts; disabled until the
+            // PDF has rendered.
+            Group {
                 if let pdfURL {
                     ShareLink(item: pdfURL,
                               preview: SharePreview("דוח רכב \(vehicle.mispar_rechev)",
                                                     image: Image(systemName: "doc.richtext"))) {
-                        Label("דוח PDF", systemImage: "doc.richtext")
+                        dockItem("PDF", systemImage: "doc.richtext", showsTitle: showsTitles)
                     }
-                    .buttonStyle(SecondaryButtonStyle())
-                    .accessibilityLabel("יצוא דוח PDF ושיתופו")
+                } else {
+                    Button {} label: {
+                        dockItem("PDF", systemImage: "doc.richtext", showsTitle: showsTitles)
+                    }
+                    .disabled(true)
                 }
-
-                Button {
-                    isShowingCompare = true
-                } label: {
-                    Label("השוואה", systemImage: "arrow.left.arrow.right")
-                }
-                .buttonStyle(SecondaryButtonStyle())
-                .accessibilityLabel("השוואה מול רכב אחר")
             }
-
-            Button {
-                viewModel.reset()
-            } label: {
-                Label("חיפוש חדש", systemImage: "magnifyingglass")
-            }
-            .buttonStyle(PrimaryButtonStyle())
-            .accessibilityLabel("התחל חיפוש חדש")
-
-            Text("המידע מגיע ממאגרי משרד התחבורה באתר data.gov.il")
-                .font(Theme.Typography.caption)
-                .foregroundStyle(Theme.Colors.textTertiary)
-                .multilineTextAlignment(.center)
-                .padding(.top, Theme.Spacing.xs)
+            .buttonStyle(DockPressStyle())
+            .accessibilityLabel("יצוא דוח PDF ושיתופו")
         }
+        .padding(.horizontal, Theme.Spacing.xs)
+        .frame(minHeight: Self.dockHeight)
+        .fixedSize()
+        .dockGlass()
+    }
+
+    /// Icon beside a short title, tinted like the rest of the app's links.
+    private func dockItem(_ title: String, systemImage: String, showsTitle: Bool) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: systemImage)
+                .font(.system(.callout, weight: .semibold))
+            if showsTitle {
+                Text(verbatim: title)
+                    .font(Theme.Typography.bodyBold)
+                    .lineLimit(1)
+            }
+        }
+        .foregroundStyle(Theme.Colors.primary)
+        .padding(.horizontal, Theme.Spacing.m)
+        .frame(minWidth: 44, minHeight: Self.dockHeight)
+        .contentShape(Rectangle())
     }
 
     // MARK: - Share summary
@@ -578,8 +772,11 @@ struct ResultView: View {
         if let c = vehicle.tzeva_rechev { lines.append("צבע: \(c)") }
         if let f = vehicle.sug_delek_nm  { lines.append("סוג דלק: \(f)") }
         if let hp = spec?.horsepower     { lines.append("הספק: \(hp) כ״ס") }
-        if let er = electricRangeKm      { lines.append("טווח חשמלי (WLTP): \(er) ק״מ") }
+        if let er = electricRangeKm      { lines.append("\(ElectricRange.label(electricRangeStandard)): \(er) ק״מ") }
         if let cc = displacementCC       { lines.append("נפח מנוע: \(cc) סמ״ק") }
+        if let fuel = fuelConsumption {
+            lines.append("צריכת דלק משולבת (מחושבת): \(FuelConsumption.display(fuel.combined))")
+        }
         if let g = spec?.gearbox         { lines.append("תיבת הילוכים: \(g)") }
         if let d = spec?.driveType       { lines.append("הנעה: \(d)") }
         if let b = spec?.bodyType        { lines.append("מרכב: \(b)") }
@@ -602,6 +799,12 @@ struct ResultView: View {
         if let r = SearchViewModel.displayDate(vehicle.tokef_rishuy) {
             lines.append("תוקף רישיון: \(r)")
         }
+        if disabledPermit != nil { lines.append("תו חניה לנכה: יש") }
+        let verdict = BuyingVerdict.assess(fullResult)
+        for finding in verdict.rows {
+            lines.append(finding.severity == .good ? "בעלות: \(finding.title)"
+                                                   : "לבירור: \(finding.title)")
+        }
         if !ownership.isEmpty {
             lines.append("היסטוריית בעלות:")
             for rec in ownership {
@@ -618,12 +821,12 @@ struct ResultView: View {
             let what = [recall.category, recall.details].compactMap { $0 }.joined(separator: " — ")
             lines.append("ריקול פתוח: \(what.isEmpty ? "פרטים אצל היבואן" : what)")
         }
-        if prices.count == 1, let newPrice = prices.first?.mehir, newPrice > 0 {
-            if let manual = manualPrice {
-                lines.append("שווי מעודכן: \(PriceEstimator.formatted(manual)) (הוזן ידנית)")
-            } else if let year = vehicle.shnat_yitzur,
-                      let estimate = PriceEstimator.estimatedValue(newPrice: newPrice, productionYear: year) {
-                lines.append("שווי מוערך כיום: \(PriceEstimator.formatted(estimate)) (הערכה בלבד)")
+        if let manual = manualPrice {
+            lines.append("שווי מעודכן: \(PriceEstimator.formatted(manual)) (הוזן ידנית)")
+        } else if let estimate = ValueEstimate.estimate(fullResult) {
+            lines.append("שווי מוערך כיום: \(PriceEstimator.formatted(estimate.value)) (אומדן בלבד)")
+            for adjustment in estimate.adjustments {
+                lines.append("  - \(adjustment.label): \(adjustment.percentText)")
             }
         }
         lines.append("— מקור: data.gov.il")

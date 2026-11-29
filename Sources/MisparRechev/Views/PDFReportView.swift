@@ -31,6 +31,7 @@ struct PDFReportView: View {
             if !result.recalls.isEmpty { recallsBox }
             testStatus
             facts
+            verdictBox
             columns
             footer
         }
@@ -77,6 +78,8 @@ struct PDFReportView: View {
                     .font(.system(size: 24, weight: .heavy, design: .rounded).monospacedDigit())
                     .foregroundStyle(Theme.Colors.textOnPlate)
                     .lineLimit(1)
+                    // Eight-digit plates are wider than the frame at full size.
+                    .minimumScaleFactor(0.6)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 9)
             }
@@ -231,6 +234,53 @@ struct PDFReportView: View {
         }
     }
 
+    // MARK: - Verdict
+
+    @ViewBuilder
+    private var verdictBox: some View {
+        let verdict = BuyingVerdict.assess(result, now: generatedAt)
+        VStack(alignment: .leading, spacing: 7) {
+            HStack(spacing: 6) {
+                Image(systemName: verdict.worst.systemImage)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(verdict.worst.color)
+                Text(verbatim: "סיכום לקונה: " + verdict.headline)
+                    .font(.system(size: 12.5, weight: .bold))
+            }
+            ForEach(verdict.rows) { finding in
+                HStack(alignment: .top, spacing: 6) {
+                    Image(systemName: finding.severity.systemImage)
+                        .font(.system(size: 9.5, weight: .semibold))
+                        .foregroundStyle(finding.severity.color)
+                        .frame(width: 12)
+                        .padding(.top, 1.5)
+                    (Text(verbatim: finding.title).font(.system(size: 10.5, weight: .semibold))
+                     + Text(verbatim: finding.detail.isEmpty ? "" : ". " + finding.detail)
+                        .font(.system(size: 10.5)).foregroundColor(Self.muted))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            if !verdict.foldedGoods.isEmpty {
+                HStack(alignment: .top, spacing: 6) {
+                    Image(systemName: BuyingVerdict.Severity.good.systemImage)
+                        .font(.system(size: 9.5, weight: .semibold))
+                        .foregroundStyle(Theme.Colors.success)
+                        .frame(width: 12)
+                        .padding(.top, 1.5)
+                    Text(verbatim: verdict.foldedGoods.map(\.title).joined(separator: ", "))
+                        .font(.system(size: 10.5))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            Text(verbatim: BuyingVerdict.limits)
+                .font(.system(size: 9))
+                .foregroundStyle(Self.muted)
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Self.panel))
+    }
+
     // MARK: - Grouped sections, flowed into two columns
 
     private struct Row: Identifiable {
@@ -279,6 +329,7 @@ struct PDFReportView: View {
         }
         let features = spec?.safetyFeatures ?? []
         let level = vehicle.ramat_eivzur_betihuty ?? spec?.safetyEquipmentLevel
+        let fuel = FuelConsumption.estimate(vehicle: vehicle, spec: spec)
 
         return [
             group("רישוי ובדיקות", "doc.text.fill", [
@@ -286,7 +337,10 @@ struct PDFReportView: View {
                 ("תוקף רישיון", vehicle.tokef_rishuy.flatMap { PlateDates.displayDate($0) ?? $0 }),
                 ("מבחן אחרון", vehicle.mivchan_acharon_dt.flatMap { PlateDates.displayDate($0) ?? $0 }),
                 ("מועד עלייה לכביש", vehicle.moed_aliya_lakvish.flatMap { PlateDates.displayDate($0) ?? $0 }),
-                ("סוג בעלות", vehicle.ownershipType)
+                ("סוג בעלות", vehicle.ownershipType),
+                ("תו חניה לנכה", result.disabledPermit.map { permit in
+                    PlateDates.displayDate(permit.issuedOnString).map { "יש, מ־\($0)" } ?? "יש"
+                })
             ]),
             group("היסטוריה ובעלות", "clock.arrow.circlepath", ownershipRows + [
                 ("קילומטראז׳ בטסט אחרון", result.mileage?.mileageKm),
@@ -312,7 +366,8 @@ struct PDFReportView: View {
                 ("סוג דלק", vehicle.sug_delek_nm),
                 ("הספק", spec?.horsepower.map { "\($0) כ״ס" }),
                 ("נפח מנוע", (vehicle.nefach_manoa ?? spec?.displacementCC).map { "\($0) סמ״ק" }),
-                ("טווח חשמלי (WLTP)", result.electricRangeKm.map { "\($0) ק״מ" }),
+                ("צריכת דלק (מחושבת)", fuel.map { "\(FuelConsumption.kmPerLitre($0.combined)) ק״מ לליטר" }),
+                (ElectricRange.label(result.electricRangeStandard), result.electricRangeKm.map { "\($0) ק״מ" }),
                 ("תיבת הילוכים", spec?.gearbox),
                 ("הנעה", spec?.driveType),
                 ("טכנולוגיית הנעה", spec?.driveTechnology),
@@ -344,21 +399,21 @@ struct PDFReportView: View {
     }
 
     private var priceGroup: Group? {
-        let autoEstimate: Int? = {
-            guard result.prices.count == 1,
-                  let newPrice = result.prices.first?.mehir,
-                  let year = vehicle.shnat_yitzur
-            else { return nil }
-            return PriceEstimator.estimatedValue(newPrice: newPrice, productionYear: year)
-        }()
-        let value = manualValue ?? autoEstimate
-        return group("מחירון", "shekelsign.circle.fill", [
+        let estimate = manualValue == nil ? ValueEstimate.estimate(result) : nil
+        let value = manualValue ?? estimate?.value
+        let listPrice = result.prices.count == 1 ? result.prices.first?.mehir : nil
+        var rows: [(String, String?)] = [
+            ("מחיר מחירון כחדש", listPrice.flatMap { $0 > 0 ? PriceEstimator.formatted($0) : nil }),
             (manualValue == nil ? "שווי מוערך כיום" : "שווי מעודכן (הוזן ידנית)",
-             value.map(PriceEstimator.formatted)),
-            ("יבואן", result.prices.count == 1 ? result.prices.first?.importer : nil)
-        ], note: value == nil ? nil
+             value.map(PriceEstimator.formatted))
+        ]
+        for adjustment in estimate?.adjustments ?? [] {
+            rows.append((adjustment.label, adjustment.percentText))
+        }
+        rows.append(("יבואן", result.prices.count == 1 ? result.prices.first?.importer : nil))
+        return group("מחירון", "shekelsign.circle.fill", rows, note: value == nil ? nil
             : manualValue == nil
-                ? "אומדן גס לפי פחת ממוצע בלבד. אינו תחליף למחירון מקצועי."
+                ? "אומדן בלבד לפי גיל, קילומטראז׳ והיסטוריה. אינו תחליף למחירון מקצועי."
                 : "הוזן ידנית על־פי מחירון חיצוני.")
     }
 

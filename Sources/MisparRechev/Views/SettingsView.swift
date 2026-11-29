@@ -67,6 +67,12 @@ struct SettingsView: View {
                     Link(destination: URL(string: "https://data.gov.il")!) {
                         Label("מקור המידע: data.gov.il", systemImage: "building.columns")
                     }
+                    Link(destination: URL(string: "https://opendata.rdw.nl")!) {
+                        Label("טווח חשמלי: מרשם הרכב ההולנדי RDW", systemImage: "bolt.car")
+                    }
+                    Link(destination: URL(string: "https://carfueldata.vehicle-certification-agency.gov.uk")!) {
+                        Label("טווח חשמלי: נתוני VCA הבריטי", systemImage: "bolt.car")
+                    }
                     Link(destination: URL(string: "https://m4r53l.github.io/MisparRechev-privacy")!) {
                         Label("מדיניות פרטיות ותמיכה", systemImage: "hand.raised")
                     }

@@ -69,7 +69,9 @@ struct RootView: View {
                        ownership: result.ownership, recalls: result.recalls,
                        prices: result.prices,
                        electricRangeKm: result.electricRangeKm,
-                       freshness: freshness)
+                       electricRangeStandard: result.electricRangeStandard,
+                       freshness: freshness,
+                       disabledPermit: result.disabledPermit)
         case .error(let error):
             ErrorView(viewModel: viewModel, error: error)
         }
