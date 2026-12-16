@@ -1,37 +1,65 @@
 import Foundation
 
 /// Rough current-value estimation from a new-car list price. Deliberately
-/// crude — an average depreciation curve, not a professional valuation — and
+/// crude: average depreciation curves, not a professional valuation, and
 /// always presented in the UI with a disclaimer.
 enum PriceEstimator {
-    /// −15% for the first year, −10% per additional year, floored at 5% of the
-    /// new price, rounded to the nearest ₪500.
-    ///
-    /// Returns `nil` for current-year (or future-year) cars, where the list
-    /// price itself is the better number. `now` is injectable for tests.
-    static func estimatedValue(newPrice: Int, productionYear: Int, now: Date = .now) -> Int? {
-        guard newPrice > 0 else { return nil }
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "Asia/Jerusalem") ?? .current
-        let age = calendar.component(.year, from: now) - productionYear
-        guard age > 0 else { return nil }
+    /// How the car is powered. It is the strongest open-data signal of how
+    /// fast a car loses value, so each has its own curve.
+    enum Powertrain {
+        case petrol, hybrid, plugInHybrid, electric
 
-        return roundedTo500(Double(newPrice) * depreciationFactor(ageYears: Double(age)))
+        /// Share of the list price left after the first year, the yearly loss
+        /// in years two and three, and the yearly loss after that. Our own
+        /// round numbers, set to land inside the spread of used prices the
+        /// Israeli press reported in 2025-2026; not a guide's table. The
+        /// later petrol rate was fitted to 42 asking prices of 2008-2019 cars
+        /// (December 2026, 5% taken off for haggling). 9-10% a year, a common
+        /// rule of thumb, left ten-year-old cars 45% too expensive. There were
+        /// no old electric or plug-in cars to fit: theirs is an assumption.
+        fileprivate var curve: (firstYear: Double, early: Double, late: Double) {
+            switch self {
+            case .petrol:       return (0.88, 0.065, 0.13)
+            case .hybrid:       return (0.83, 0.06, 0.13)
+            case .plugInHybrid: return (0.84, 0.09, 0.14)
+            case .electric:     return (0.80, 0.11, 0.14)
+            }
+        }
     }
 
-    /// Share of the new price left after `ageYears` on the road: a straight
-    /// line from 92% (just registered) to 85% at one year, then −10% per
-    /// year, floored at 5%. Fractional ages are welcome.
-    static func depreciationFactor(ageYears: Double) -> Double {
+    static func powertrain(vehicle: Vehicle, spec: VehicleSpec?) -> Powertrain {
+        switch ElectricRange.kind(vehicle: vehicle, spec: spec) {
+        case .battery: return .electric
+        case .plugInHybrid: return .plugInHybrid
+        case nil: break
+        }
+        let hybrid = spec?.technologiat_hanaa_nm?.contains("היבריד") == true
+            || vehicle.sug_delek_nm?.contains("חשמל/") == true
+        return hybrid ? .hybrid : .petrol
+    }
+
+    /// Share of the new price left after `ageYears` on the road. A car loses
+    /// 7% the day it is registered, slides to the first-year figure, then
+    /// loses a fixed share a year. Floored at 5%; fractional ages welcome.
+    static func depreciationFactor(ageYears: Double, powertrain: Powertrain) -> Double {
         let age = max(0, ageYears)
-        let factor = age < 1 ? 0.92 - 0.07 * age : 0.85 * pow(0.90, age - 1)
+        let curve = powertrain.curve
+        let factor: Double
+        if age < 1 {
+            factor = 0.93 - (0.93 - curve.firstYear) * age
+        } else {
+            factor = curve.firstYear
+                * pow(1 - curve.early, min(age, 3) - 1)
+                * pow(1 - curve.late, max(0, age - 3))
+        }
         return max(factor, 0.05)
     }
 
-    /// "כ־38,000 ₪" with the amount isolated left-to-right, so the shekel
-    /// sign stays on the same side as in `formatted` inside RTL text.
-    static func approximate(_ shekels: Int) -> String {
-        "כ־\u{2066}\(formatted(shekels))\u{2069}"
+    /// "82,000–98,000 ₪", isolated left-to-right so the low figure stays
+    /// first inside Hebrew text.
+    static func formattedRange(_ range: ClosedRange<Int>) -> String {
+        let low = formatted(range.lowerBound).replacingOccurrences(of: " ₪", with: "")
+        return "\u{2066}\(low)–\(formatted(range.upperBound))\u{2069}"
     }
 
     static func roundedTo500(_ value: Double) -> Int {

@@ -20,14 +20,27 @@ struct PriceView: View {
     var body: some View {
         InfoCard(title: "מחירון", systemImage: "shekelsign.circle.fill") {
             if prices.count == 1, let listPrice = prices.first?.mehir, listPrice > 0 {
-                InfoRow(label: "מחיר מחירון כחדש (\(result.vehicle.year ?? "יבואן"))",
-                        value: PriceEstimator.formatted(listPrice),
+                priceRow(value: PriceEstimator.formatted(listPrice)) {
+                    Text(verbatim: "מחיר מחירון כחדש (\(result.vehicle.year ?? "יבואן"))")
+                }
+            }
+            if let today = result.currentPrice?.mehir {
+                InfoRow(label: "אותו דגם כחדש היום",
+                        value: PriceEstimator.formatted(today),
                         monospaced: true)
             }
-            if let value = displayedValue {
-                InfoRow(label: manualValue == nil ? "שווי מוערך כיום" : "שווי מעודכן (הוזן ידנית)",
-                        value: PriceEstimator.formatted(value),
-                        monospaced: true)
+            if let value = displayedText {
+                priceRow(value: value) {
+                    if manualValue == nil {
+                        HStack(spacing: 5) {
+                            Text(verbatim: "שווי")
+                            estimateTag
+                            Text(verbatim: "כיום")
+                        }
+                    } else {
+                        Text(verbatim: "שווי מעודכן (הוזן ידנית)")
+                    }
+                }
                 if manualValue == nil {
                     estimateExplanation
                 } else {
@@ -71,12 +84,48 @@ struct PriceView: View {
         }
     }
 
+    // MARK: - Headline prices
+
+    /// The card's two main figures, louder than its other rows. The value
+    /// drops under its label when they don't fit side by side.
+    private func priceRow<Label: View>(value: String, @ViewBuilder label: () -> Label) -> some View {
+        let label = label()
+            .font(Theme.Typography.bodyBold)
+            .foregroundStyle(Theme.Colors.textPrimary)
+        let figure = Text(verbatim: value)
+            .font(Theme.Typography.figure)
+            .foregroundStyle(Theme.Colors.textPrimary)
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: Theme.Spacing.s) {
+                label.lineLimit(1)
+                Spacer(minLength: Theme.Spacing.s)
+                figure.lineLimit(1)
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                label
+                figure
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.vertical, 2)
+        .accessibilityElement(children: .combine)
+    }
+
+    /// "מוערך" as a solid tag: nobody should take the figure for a quote.
+    private var estimateTag: some View {
+        Text(verbatim: "מוערך")
+            .foregroundStyle(Theme.Colors.textOnPrimary)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 2)
+            .background(Capsule().fill(Theme.Colors.primary))
+    }
+
     // MARK: - Breakdown and tips
 
     /// "What moved the estimate": the age-only value, then each adjustment.
     private func breakdown(_ estimate: ValueEstimate) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            breakdownLine("לפי גיל הרכב בלבד", PriceEstimator.formatted(estimate.base))
+            breakdownLine("לפי גיל וסוג הנעה בלבד", PriceEstimator.formatted(estimate.base))
             ForEach(estimate.adjustments) { adjustment in
                 breakdownLine(adjustment.label, adjustment.percentText)
             }
@@ -107,7 +156,7 @@ struct PriceView: View {
                 if let estimate, !estimate.adjustments.isEmpty {
                     breakdown(estimate)
                 }
-                Text("האומדן מבוסס על גיל הרכב, הקילומטראז׳ וההיסטוריה שבמאגר. מצב הרכב ותאונות אינם ידועים לנו.")
+                Text("האומדן מבוסס על גיל הרכב, סוג ההנעה, מחיר הדגם כחדש, הקילומטראז׳ וההיסטוריה שבמאגר. מצב הרכב ותאונות אינם ידועים לנו.")
                     .font(Theme.Typography.caption)
                     .foregroundStyle(Theme.Colors.textTertiary)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -188,6 +237,12 @@ struct PriceView: View {
     /// The manual value when set, else the automatic estimate.
     private var displayedValue: Int? {
         manualValue ?? estimatedValue
+    }
+
+    /// A range for the estimate, one figure for a value typed in by hand.
+    private var displayedText: String? {
+        manualValue.map(PriceEstimator.formatted)
+            ?? estimate.map { PriceEstimator.formattedRange($0.range) }
     }
 
     private var estimatedValue: Int? { estimate?.value }

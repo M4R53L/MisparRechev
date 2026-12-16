@@ -179,10 +179,17 @@ final class ScreenshotTests: XCTestCase {
         }
         entry.tap()
         sleep(2)
-        if springboard.buttons["Add Widget"].waitForExistence(timeout: 5) {
-            springboard.buttons["Add Widget"].tap()
-        }
-        sleep(1)
+        // Page from the small widget to the medium one.
+        springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.5))
+            .press(forDuration: 0.1,
+                   thenDragTo: springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5)))
+        sleep(2)
+        shoot("dbg-detail")
+        // The home screen's own "Add Widget" button shares the label, so tap
+        // the sheet's button by position.
+        springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.913)).tap()
+        sleep(3)
+        shoot("dbg-added")
         XCUIDevice.shared.press(.home)
         sleep(1)
         XCUIDevice.shared.press(.home)
@@ -235,5 +242,93 @@ extension ScreenshotTests {
         app.buttons["השוואה בין שני הרכבים"].tap()
         sleep(4)
         shoot("lot-3-compare")
+    }
+
+    /// App Store screenshots 01, 02, 03, 05 and 06 for version 1.1. Run on a
+    /// 6.9" simulator with a fresh install, so no history or pinned car shows.
+    /// `testExtraScreens` takes 04 (the widget) and 07 (the my-car card).
+    func testAppStore11() throws {
+        let app = makeApp()
+
+        func tab(_ name: String) {
+            let button = app.buttons[name].firstMatch
+            XCTAssertTrue(button.waitForExistence(timeout: 5), "tab \(name) not found")
+            button.tap()
+            sleep(2)
+        }
+
+        // 1. The report with the buyer's summary.
+        app.launch()
+        search(app, plate: "5970065")
+        shoot("as-1-summary")
+
+        // 2. The ownership timeline.
+        app.terminate()
+        app.launch()
+        search(app, plate: "3256880")
+        tab("היסטוריה")
+        shoot("as-2-history")
+
+        func dragUp(_ dy: CGFloat) {
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
+            let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7 - dy))
+            start.press(forDuration: 0.1, thenDragTo: end)
+            sleep(1)
+        }
+
+        // 6. The spec tab, on the same car (no recall banner above it).
+        app.terminate()
+        app.launch()
+        search(app, plate: "3256880")
+        tab("מפרט")
+        dragUp(0.3)
+        shoot("as-6-specs")
+
+        // 3. An open recall.
+        app.terminate()
+        app.launch()
+        search(app, plate: "94230401")
+        shoot("as-3-recall")
+
+        // 5. Lot mode with three cars.
+        app.terminate()
+        app.launch()
+        let entry = app.buttons.matching(NSPredicate(format: "label CONTAINS 'מצב מגרש'")).firstMatch
+        XCTAssertTrue(entry.waitForExistence(timeout: 10))
+        entry.tap()
+        let field = app.textFields["הוספת מספר רישוי ידנית"]
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        for plate in ["5970065", "3256880", "94230401"] {
+            field.tap()
+            field.typeText(plate)
+            app.buttons["הוספה"].tap()
+        }
+        sleep(15)
+        shoot("as-5-lot")
+    }
+}
+
+extension ScreenshotTests {
+    /// The report's tab bar, trim badge and price range. `REPORT_PLATES` is a
+    /// comma-separated list to look at other cars.
+    func testReportTabs() throws {
+        let plates = (ProcessInfo.processInfo.environment["REPORT_PLATES"] ?? "3256880")
+            .split(separator: ",").map(String.init)
+        for plate in plates {
+            let app = makeApp()
+            app.launch()
+            search(app, plate: plate)
+            shoot("tabs-\(plate)-summary")
+            app.swipeUp()
+            sleep(1)
+            shoot("tabs-\(plate)-price")
+            for tab in ["היסטוריה", "מפרט"] {
+                app.buttons[tab].firstMatch.tap()
+                sleep(1)
+                XCTAssertTrue(app.buttons[tab].firstMatch.isSelected)
+                shoot("tabs-\(plate)-\(tab == "מפרט" ? "specs" : "history")")
+            }
+            app.terminate()
+        }
     }
 }

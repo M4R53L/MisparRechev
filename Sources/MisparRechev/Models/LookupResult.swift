@@ -19,7 +19,18 @@ struct LookupResult: Codable, Equatable {
     /// The test cycle `electricRangeKm` was measured on; nil in snapshots
     /// stored before the field existed, which were all WLTP.
     var electricRangeStandard: ElectricRange.Standard? = nil
+    /// Upper end of the range when the car's exact version is unknown;
+    /// `electricRangeKm` is then the lower end.
+    var electricRangeMaxKm: Int? = nil
+    /// The same model's latest list price, when it was still sold new after
+    /// this car's year. `prices` stays the car's own year.
+    var currentPrice: NewCarPrice? = nil
     /// Disabled-parking permit registered to the plate, when there is one.
     /// Defaulted for the same reason as `electricRangeKm`.
     var disabledPermit: DisabledPermit? = nil
+
+    /// "420", or "436–604" when the version is unknown.
+    var electricRangeText: String? {
+        electricRangeKm.map { ElectricRange.display(km: $0, maxKm: electricRangeMaxKm) }
+    }
 }

@@ -136,6 +136,10 @@ extension Vehicle {
         return t
     }
 
+    /// Shown in place of the trim level when the registry has none (1.6% of
+    /// private cars, and every import, motorcycle and truck).
+    static let trimMissing = "לא צוין במאגר"
+
     /// Title for the report: brand + commercial model ("מזדה MX 5").
     var reportTitle: String {
         let makerName = brand?.name ?? manufacturer

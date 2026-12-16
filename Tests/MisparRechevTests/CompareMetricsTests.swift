@@ -56,6 +56,7 @@ final class CompareMetricsTests: XCTestCase {
     func testRowsFromTwoFixtureResults() throws {
         let rows = CompareMetrics.rows(a: try mx5(), b: try c300e())
 
+        XCTAssertEqual(try value(rows, "רמת גימור").a, "S")
         XCTAssertEqual(try value(rows, "שנת ייצור").a, "2008")
         XCTAssertEqual(try value(rows, "שנת ייצור").b, "2020")
         XCTAssertEqual(try value(rows, "הספק (כ״ס)").a, "160")
@@ -84,8 +85,8 @@ final class CompareMetricsTests: XCTestCase {
         XCTAssertNil(rows.first { $0.label.contains("כחדש") })
 
         // MX-5 has no price record → no estimate on side A.
-        XCTAssertNil(try value(rows, "שווי מוערך").a)
-        XCTAssertNotNil(try value(rows, "שווי מוערך").b,
+        XCTAssertNil(try value(rows, "שווי מוערך (₪)").a)
+        XCTAssertNotNil(try value(rows, "שווי מוערך (₪)").b,
                         "single price + year → estimate present")
     }
 

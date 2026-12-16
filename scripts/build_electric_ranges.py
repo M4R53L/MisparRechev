@@ -37,7 +37,7 @@ Input modes (stdlib only, no pip installs):
 Output (default Sources/MisparRechev/Resources/ElectricRanges.json):
 
   {"version": 1, "generated": "...", "years": [2021, 2025],
-   "models": {"MODEL Y": {"B": {"2024": [[ep_kw, range_km, count], ...]}}}}
+   "models": {"MODEL Y": {"B": {"2024": [[ep_kw, range_km, count, gross_kg], ...]}}}}
 
   - key: commercial name (Cn) normalized exactly like the app normalizes
     `kinuy_mishari` (uppercase, diacritics folded, [A-Z0-9 ./+-], spaces
@@ -48,7 +48,10 @@ Output (default Sources/MisparRechev/Resources/ElectricRanges.json):
     beside the number and prefers WLTP within a year.
   - rows: motor power in kW (null when unreported), WLTP range in km, and
     the registration count; the app picks the most-registered value, using
-    the power to separate trims (ElectricRange.pick).
+    the weight and the power to separate versions (ElectricRange.resolve).
+  - gross_kg: maximum permitted mass, from the RDW only (left out elsewhere).
+    It equals the Israeli registry's `mishkal_kolel` to the kilogram, so it
+    tells apart batteries and drives that share a name and a motor.
 
 Re-run once a year when the EEA publishes a new year, then commit the JSON.
 """
@@ -80,7 +83,7 @@ PLAUSIBLE = {"B": (80, 800), "P": (15, 200)}
 MIN_YEAR = 2021  # Zr (electric range) is populated from the WLTP era on.
 RDW_MIN_YEAR = 2012  # the RDW also has the NEDC figures of earlier cars
 OVERRIDES = Path(__file__).resolve().parent / "electric_range_overrides.json"
-MAX_ROWS_PER_GROUP = 12
+MAX_ROWS_PER_GROUP = 40
 MIN_ROW_COUNT = 2  # drop one-off typos, unless a group has nothing else
 MAX_ROWS_PER_FILL_GROUP = 40  # VCA groups: one row per variant, all count
 
@@ -143,18 +146,22 @@ def classify(ft: str | None, fm: str | None) -> str | None:
     return None
 
 
+def _row(ep, zr, kg, n) -> list:
+    return [ep, zr, n] if kg is None else [ep, zr, n, kg]
+
+
 class Accumulator:
-    """(name, kind, year) -> (ep_kw, range_km) -> registrations."""
+    """(name, kind, year) -> (ep_kw, range_km, gross_kg) -> registrations."""
 
     def __init__(self) -> None:
-        self.groups: dict[tuple[str, str, int], dict[tuple[int | None, int], int]] = \
+        self.groups: dict[tuple[str, str, int], dict[tuple[int | None, int, int | None], int]] = \
             defaultdict(lambda: defaultdict(int))
         self.rows_seen = 0
         self.rows_kept = 0
         self.sources: list[str] = []
         self.filled_groups = 0
 
-    def add(self, cn, kind, year, ep, zr, n=1) -> None:
+    def add(self, cn, kind, year, ep, zr, n=1, kg=None) -> None:
         self.rows_seen += n
         name = normalize_name(cn)
         zr_f = to_float(zr)
@@ -167,7 +174,9 @@ class Accumulator:
             return
         ep_f = to_float(ep)
         ep_key = int(round(ep_f)) if ep_f and ep_f > 0 else None
-        self.groups[(name, kind, int(year))][(ep_key, int(round(zr_f)))] += int(n)
+        kg_f = to_float(kg)
+        kg_key = int(round(kg_f)) if kg_f and kg_f > 0 else None
+        self.groups[(name, kind, int(year))][(ep_key, int(round(zr_f)), kg_key)] += int(n)
         self.rows_kept += n
 
     def table(self, fill: "Accumulator | None" = None) -> dict:
@@ -190,7 +199,7 @@ class Accumulator:
                     continue
             ranked = sorted(cells.items(), key=lambda kv: (-kv[1], kv[0][1]))
             kept = [r for r in ranked if r[1] >= MIN_ROW_COUNT] or ranked[:1]
-            rows = [[ep, zr, n] for (ep, zr), n in kept[:MAX_ROWS_PER_GROUP]]
+            rows = [_row(*cell, n) for cell, n in kept[:MAX_ROWS_PER_GROUP]]
             models.setdefault(name, {}).setdefault(kind, {})[str(year)] = rows
             years.add(year)
         filled = 0
@@ -198,7 +207,7 @@ class Accumulator:
             if (name, kind, year) in self.groups:
                 continue
             ranked = sorted(cells.items(), key=lambda kv: (-kv[1], kv[0][1]))
-            rows = [[ep, zr, n] for (ep, zr), n in ranked[:MAX_ROWS_PER_FILL_GROUP]]
+            rows = [_row(*cell, n) for cell, n in ranked[:MAX_ROWS_PER_FILL_GROUP]]
             models.setdefault(name, {}).setdefault(kind, {})[str(year)] = rows
             years.add(year)
             filled += 1
@@ -368,8 +377,8 @@ def ingest_rdw(years: list[int], acc: Accumulator) -> None:
     (`actie_radius_enkel_elektrisch_wltp` for battery cars,
     `actie_radius_extern_opladen_wltp` for plug-ins), the NEDC range of
     pre-WLTP cars (`actieradius` / `actieradius_extern_oplaadbaar`) and the
-    electric motor power; the vehicle table has the commercial name and
-    first-registration date. Neither can be filtered by the other
+    electric motor power; the vehicle table has the commercial name,
+    gross weight and first-registration date. Neither can be filtered by the other
     server-side, so the chargeable rows are fetched first and the vehicle
     table is streamed against them."""
     ranges: dict[str, tuple[str, str, str]] = {}
@@ -396,20 +405,20 @@ def ingest_rdw(years: list[int], acc: Accumulator) -> None:
 
     def one_year(year: int) -> list[tuple]:
         found = []
-        for plate, name, _date in _rdw_pages(
-                RDW_VEHICLES, "kenteken,handelsbenaming,datum_eerste_toelating",
+        for plate, name, kg in _rdw_pages(
+                RDW_VEHICLES, "kenteken,handelsbenaming,toegestane_maximum_massa_voertuig",
                 f"datum_eerste_toelating between {year}0101 and {year}1231"
                 " AND voertuigsoort = 'Personenauto'"):
             hit = ranges.get(plate)
             if hit:
-                found.append((name, hit[0], year, hit[2], hit[1]))
+                found.append((name, hit[0], year, hit[2], hit[1], kg))
         print(f"RDW {year}: {len(found):,} matched", file=sys.stderr)
         return found
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
         for found in pool.map(one_year, years):
-            for name, kind, year, kw, km in found:
-                acc.add(name, kind, year, kw, km)
+            for name, kind, year, kw, km, kg in found:
+                acc.add(name, kind, year, kw, km, kg=kg)
     acc.sources.append(RDW_SOURCE)
 
 

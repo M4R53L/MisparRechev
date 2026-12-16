@@ -18,6 +18,16 @@ struct NewCarPrice: Codable, Identifiable, Equatable, Hashable {
         "\(tozeret_cd ?? 0)-\(degem_cd ?? 0)-\(shnat_yitzur ?? 0)-\(mehir ?? 0)"
     }
 
+    /// The latest list price of a model still sold new this year or last, and
+    /// after `afterYear` (else the car's own price already says it all).
+    static func current(in records: [NewCarPrice], afterYear: Int, now: Date = .now) -> NewCarPrice? {
+        let thisYear = Calendar(identifier: .gregorian).component(.year, from: now)
+        return records
+            .filter { ($0.shnat_yitzur ?? 0) > afterYear && ($0.shnat_yitzur ?? 0) >= thisYear - 1
+                && ($0.mehir ?? 0) > 0 }
+            .max { ($0.shnat_yitzur ?? 0) < ($1.shnat_yitzur ?? 0) }
+    }
+
     var importer: String? {
         shem_yevuan?.trimmingCharacters(in: .whitespacesAndNewlines).nonEmpty
     }

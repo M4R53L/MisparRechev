@@ -44,8 +44,20 @@ enum ElectricRange {
     }
 
     struct Value: Equatable {
+        /// The range, or the shortest version's when `maxKm` is set.
         let km: Int
         let standard: Standard
+        /// Set when the data holds clearly different versions of the car and
+        /// nothing in its record says which one this is: the longest
+        /// version's range. The app then shows "436–604" instead of guessing.
+        var maxKm: Int? = nil
+    }
+
+    /// "420", or "436–604" when the version is unknown. The pair is isolated
+    /// left-to-right so the short figure stays first inside Hebrew text.
+    static func display(km: Int, maxKm: Int?) -> String {
+        guard let maxKm, maxKm > km else { return String(km) }
+        return "\u{2066}\(km)–\(maxKm)\u{2069}"
     }
 
     /// Row label, e.g. "טווח חשמלי (WLTP)". A missing standard is a result
@@ -204,6 +216,8 @@ enum ElectricRange {
         let ep: Double?
         let zr: Double
         let n: Int
+        /// Maximum permitted mass (kg); only the bundled table has it.
+        var kg: Double? = nil
     }
 
     struct Response: Decodable {
@@ -212,33 +226,112 @@ enum ElectricRange {
 
     // MARK: - Value selection
 
-    /// Picks the range from the aggregated rows: keeps plausible values,
-    /// narrows to the trim whose EU motor power matches the Israeli
-    /// horsepower when that helps, then returns the most-registered value
-    /// (registration-count weighted mode — outlier typos lose naturally).
-    /// A tie goes to the shorter range: VCA-sourced rows count variants, not
-    /// registrations, so trims sharing one motor tie often, and the app
-    /// would rather understate than promise the long-range battery.
-    static func pick(rows: [Row], horsepower: Int?, kind: Kind) -> Int? {
-        let plausible: ClosedRange<Double> = kind == .battery ? 80...800 : 15...200
-        var candidates = rows.filter { plausible.contains($0.zr) && $0.n > 0 }
+    private static func plausible(_ rows: [Row], _ kind: Kind) -> [Row] {
+        let range: ClosedRange<Double> = kind == .battery ? 80...800 : 15...200
+        return rows.filter { range.contains($0.zr) && $0.n > 0 }
+    }
 
-        if kind == .battery, let hp = horsepower, hp > 0 {
-            let targetKW = Double(hp) * 0.7355
-            let tolerance = max(10, targetKW * 0.08)
-            let close = candidates.filter { row in
-                guard let ep = row.ep else { return false }
-                return abs(ep - targetKW) <= tolerance
-            }
-            if !close.isEmpty { candidates = close }
+    /// Rows whose motor power matches the Israeli horsepower; empty when none
+    /// do, or for plug-ins (their registers list the engine, not the system).
+    /// The same figure to 2 kW wins over a merely close one: a Model 3
+    /// Performance (377 kW) sits 11 kW from the Long Range.
+    private static func matchingPower(_ rows: [Row], horsepower: Int?, kind: Kind) -> [Row] {
+        guard kind == .battery, let hp = horsepower, hp > 0 else { return [] }
+        let targetKW = Double(hp) * 0.7355
+        let tolerance = max(10, targetKW * 0.08)
+        func within(_ kw: Double) -> [Row] {
+            rows.filter { row in row.ep.map { abs($0 - targetKW) <= kw } ?? false }
         }
+        let same = within(2)
+        return same.isEmpty ? within(tolerance) : same
+    }
 
-        guard !candidates.isEmpty else { return nil }
+    /// Most-registered range (outlier typos lose naturally). A tie goes to
+    /// the shorter one: VCA-sourced rows count variants, not registrations,
+    /// so versions sharing one motor tie often, and the app would rather
+    /// understate than promise the long-range battery.
+    private static func mode(_ rows: [Row]) -> Int? {
         var weights: [Int: Int] = [:]
-        for row in candidates {
-            weights[Int(row.zr.rounded()), default: 0] += row.n
-        }
+        for row in rows { weights[Int(row.zr.rounded()), default: 0] += row.n }
         return weights.max { ($0.value, -$0.key) < ($1.value, -$1.key) }?.key
+    }
+
+    /// The single best range: plausible rows, narrowed to the motor power
+    /// when that helps, then the most-registered value.
+    static func pick(rows: [Row], horsepower: Int?, kind: Kind) -> Int? {
+        let all = plausible(rows, kind)
+        let close = matchingPower(all, horsepower: horsepower, kind: kind)
+        return mode(close.isEmpty ? all : close)
+    }
+
+    /// Which battery the trim level names, when it names one at all.
+    enum BatterySize { case short, long }
+
+    /// "EXECUTIVE LR" → long, "SR DIAMONDX" / "STAND RANGE" → short.
+    static func batterySize(trim: String?) -> BatterySize? {
+        guard let trim = queryName(from: trim) else { return nil }
+        let words = Set(trim.split { " -./+".contains($0) }.map(String.init))
+        if !words.isDisjoint(with: ["LR", "LONG", "EXTENDED"]) { return .long }
+        if !words.isDisjoint(with: ["SR", "STD", "STND", "STAND", "STANDARD"]) { return .short }
+        return nil
+    }
+
+    /// The range of one specific car out of its model's rows.
+    ///
+    /// 1. Gross weight, the version's fingerprint: the Dutch register's
+    ///    maximum mass equals the registry's `mishkal_kolel` to the kilogram,
+    ///    and differs between batteries and between 4X2 and 4X4.
+    /// 2. Motor power.
+    /// 3. If what is left still spans clearly different ranges, the battery
+    ///    size named in the trim level.
+    /// 4. If that says nothing either, both ends are returned, not a guess.
+    ///
+    /// Differences under 10% are wheel sizes, not versions: the
+    /// most-registered value stands for them.
+    static func resolve(rows: [Row], horsepower: Int?, grossWeightKg: Int?, trim: String?,
+                        kind: Kind) -> (km: Int, maxKm: Int?)? {
+        var left = plausible(rows, kind)
+        let sameWeight = matchingWeight(left, grossWeightKg)
+        if !sameWeight.isEmpty { left = sameWeight }
+        let samePower = matchingPower(left, horsepower: horsepower, kind: kind)
+        if !samePower.isEmpty { left = samePower }
+
+        guard let common = mode(left), var ends = spread(left) else { return nil }
+        if isWide(ends), kind == .battery, let size = batterySize(trim: trim) {
+            // Split at the widest gap between neighbouring ranges.
+            let values = Set(left.map(\.zr)).filter { (ends.low...ends.high).contains($0) }.sorted()
+            let gap = zip(values, values.dropFirst()).max { $0.1 - $0.0 < $1.1 - $1.0 }
+            if let gap {
+                left = left.filter { size == .long ? $0.zr >= gap.1 : $0.zr <= gap.0 }
+                ends = spread(left) ?? ends
+            }
+        }
+        if isWide(ends) { return (Int(ends.low.rounded()), Int(ends.high.rounded())) }
+        return (mode(left) ?? common, nil)
+    }
+
+    /// Rows of exactly this gross weight (2 kg covers rounding). Close is not
+    /// enough: versions of one model can differ by under 10 kg.
+    private static func matchingWeight(_ rows: [Row], _ grossWeightKg: Int?) -> [Row] {
+        guard let kg = grossWeightKg, kg > 0 else { return [] }
+        return rows.filter { row in row.kg.map { abs($0 - Double(kg)) <= 2 } ?? false }
+    }
+
+    /// The range 10% and 90% of the way through the registrations, so a few
+    /// typos or rare versions don't stretch it.
+    private static func spread(_ rows: [Row]) -> (low: Double, high: Double)? {
+        let sorted = rows.sorted { $0.zr < $1.zr }
+        let total = Double(sorted.reduce(0) { $0 + $1.n })
+        func value(at share: Double) -> Double? {
+            var running = 0.0
+            return sorted.first { running += Double($0.n); return running >= total * share }?.zr
+        }
+        guard total > 0, let low = value(at: 0.1), let high = value(at: 0.9) else { return nil }
+        return (low, high)
+    }
+
+    private static func isWide(_ ends: (low: Double, high: Double)) -> Bool {
+        ends.high - ends.low >= max(8, ends.high * 0.10)
     }
 
     // MARK: - Bundled table
@@ -258,33 +351,55 @@ enum ElectricRange {
     /// entries are keyed that way where one motor comes with two batteries
     /// ("GEOMETRY C 460PRO" / "GEOMETRY C 480PRO"), and it also finds a
     /// register entry that spells the trim out ("ENYAQ 80").
+    ///
+    /// Before that search, the same one runs for rows of the car's exact
+    /// gross weight only (see `resolve`): a weight match under any spelling
+    /// or year names the version, a name match alone does not. Weight and
+    /// power together come first: two batteries can share a weight, and one
+    /// of them may be missing from the car's own year.
     static func lookup(in table: ElectricRangeTable, name: String, trim: String? = nil,
-                       kind: Kind, year: Int, horsepower: Int?) -> Value? {
+                       kind: Kind, year: Int, horsepower: Int?, grossWeightKg: Int? = nil) -> Value? {
         guard let oldest = table.years.first, let newest = table.years.last else { return nil }
         var years: [Int] = []
         for candidate in [year, year + 1, year - 1, year - 2] where candidate >= oldest {
             let tableYear = min(candidate, newest)
             if !years.contains(tableYear) { years.append(tableYear) }
         }
-        var candidates = nameCandidates(name)
-        if let trim = queryName(from: trim) {
-            let withTrim = compact(name + trim)
-            if !candidates.contains(withTrim) { candidates.insert(withTrim, at: 0) }
-        }
-        for candidate in candidates {
-            for exact in [true, false] {
-                for tableYear in years {
-                    for standard in Standard.allCases {
-                        let rows = table.rows(name: candidate, exact: exact, kind: kind,
-                                              standard: standard, year: tableYear)
-                        if let km = pick(rows: rows, horsepower: horsepower, kind: kind) {
-                            return Value(km: km, standard: standard)
+
+        func search(_ candidates: [String], byWeight: Bool, byPower: Bool = false) -> Value? {
+            for candidate in candidates {
+                for exact in [true, false] {
+                    for tableYear in years {
+                        for standard in Standard.allCases {
+                            var rows = table.rows(name: candidate, exact: exact, kind: kind,
+                                                  standard: standard, year: tableYear)
+                            if byWeight {
+                                rows = matchingWeight(rows, grossWeightKg)
+                            }
+                            if byPower {
+                                rows = matchingPower(rows, horsepower: horsepower, kind: kind)
+                            }
+                            if let found = resolve(rows: rows, horsepower: horsepower,
+                                                   grossWeightKg: grossWeightKg, trim: trim, kind: kind) {
+                                return Value(km: found.km, standard: standard, maxKm: found.maxKm)
+                            }
                         }
                     }
                 }
             }
+            return nil
         }
-        return nil
+
+        let candidates = nameCandidates(name)
+        if let trimName = queryName(from: trim) {
+            let withTrim = compact(name + trimName)
+            if !candidates.contains(withTrim), let value = search([withTrim], byWeight: false) {
+                return value
+            }
+        }
+        return search(candidates, byWeight: true, byPower: true)
+            ?? search(candidates, byWeight: true)
+            ?? search(candidates, byWeight: false)
     }
 
     // MARK: - Fetch
@@ -297,11 +412,13 @@ enum ElectricRange {
         guard let kind = kind(vehicle: vehicle, spec: spec),
               let name = queryName(from: vehicle.kinuy_mishari),
               let year = vehicle.shnat_yitzur else { return nil }
+        let weight = vehicle.mishkal_kolel.flatMap { $0 > 0 ? $0 : nil } ?? spec?.grossWeightKg
 
         if let table = ElectricRangeTable.bundled,
            let value = lookup(in: table, name: name,
                               trim: vehicle.ramat_gimur,
-                              kind: kind, year: year, horsepower: spec?.koah_sus) {
+                              kind: kind, year: year, horsepower: spec?.koah_sus,
+                              grossWeightKg: weight) {
             return value
         }
 
@@ -312,8 +429,9 @@ enum ElectricRange {
             let url = queryURL(table: table, name: name, kind: kind,
                                year: needsYearFilter(candidateYear) ? candidateYear : nil)
             guard let rows = try? await fetchRows(url: url, session: session) else { continue }
-            if let km = pick(rows: rows, horsepower: spec?.koah_sus, kind: kind) {
-                return Value(km: km, standard: .wltp)
+            if let found = resolve(rows: rows, horsepower: spec?.koah_sus, grossWeightKg: weight,
+                                   trim: vehicle.ramat_gimur, kind: kind) {
+                return Value(km: found.km, standard: .wltp, maxKm: found.maxKm)
             }
         }
         return nil
@@ -335,7 +453,7 @@ enum ElectricRange {
 /// `scripts/build_electric_ranges.py` from the EEA registration data and/or
 /// the UK VCA's yearly car fuel data guides (official WLTP figures per
 /// variant, Open Government Licence; fills what the EEA lacks). Shape:
-/// `models[name]["B"|"P"]["2024"] = [[ep_kw|null, range_km, count]]`,
+/// `models[name]["B"|"P"]["2024"] = [[ep_kw|null, range_km, count, gross_kg?]]`,
 /// names normalized like `ElectricRange.queryName`; count is registrations
 /// for register groups and listed variants for VCA groups. "B"/"P" are
 /// WLTP figures; another standard's are keyed "B:NEDC", "P:EPA", ….
@@ -389,9 +507,9 @@ struct ElectricRangeTable: Decodable {
         for entry in entries {
             guard let cells = entry.cells[kindKey]?[yearKey],
                   exact ? entry.words.joined() == name : Self.containsRun(entry.words, name) else { continue }
-            for cell in cells where cell.count == 3 {
+            for cell in cells where cell.count >= 3 {
                 guard let zr = cell[1], let n = cell[2] else { continue }
-                rows.append(.init(ep: cell[0], zr: zr, n: Int(n)))
+                rows.append(.init(ep: cell[0], zr: zr, n: Int(n), kg: cell.count > 3 ? cell[3] : nil))
             }
         }
         return rows

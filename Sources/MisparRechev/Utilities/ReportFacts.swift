@@ -29,8 +29,9 @@ extension LookupResult {
         // A chargeable car leads with its electric range instead of the
         // gearbox (always automatic there, and still in the spec rows), so
         // the range is never the fact that falls off the six-tile grid.
-        if let range = electricRangeKm {
-            all.append(ReportFact(label: "טווח חשמלי", value: String(range), unit: "ק״מ",
+        if let range = electricRangeText {
+            all.append(ReportFact(label: electricRangeMaxKm == nil ? "טווח חשמלי" : "טווח, לפי גרסה",
+                                  value: range, unit: "ק״מ",
                                   systemImage: "battery.100percent"))
         } else if let gearbox = spec?.gearbox {
             all.append(ReportFact(label: "תיבת הילוכים", value: gearbox,

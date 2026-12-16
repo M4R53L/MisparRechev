@@ -45,8 +45,11 @@ final class ValueEstimateTests: XCTestCase {
         let estimate = try XCTUnwrap(ValueEstimate.estimate(try mx5(), now: now))
         XCTAssertTrue(estimate.adjustments.isEmpty)
         XCTAssertEqual(estimate.value, estimate.base)
-        // 18.5 years: 0.85 × 0.9^17.5 ≈ 13.4% of 200,000.
-        XCTAssertEqual(Double(estimate.base), 26_800, accuracy: 600)
+        // 18.5 years, petrol: 0.88 × 0.935² × 0.87^15.5 ≈ 8.9% of 200,000.
+        XCTAssertEqual(Double(estimate.base), 17_800, accuracy: 600)
+        // An old car gets the widest range: 30% either way.
+        XCTAssertEqual(Double(estimate.range.lowerBound), Double(estimate.value) * 0.70, accuracy: 600)
+        XCTAssertEqual(Double(estimate.range.upperBound), Double(estimate.value) * 1.30, accuracy: 600)
         XCTAssertEqual(estimate.base % 500, 0)
     }
 
@@ -102,11 +105,48 @@ final class ValueEstimateTests: XCTestCase {
         XCTAssertEqual(Double(estimate.value), Double(estimate.base) * 0.6, accuracy: 500)
     }
 
-    func testDepreciationCurveIsContinuousAtOneYear() {
-        XCTAssertEqual(PriceEstimator.depreciationFactor(ageYears: 0), 0.92, accuracy: 0.0001)
-        XCTAssertEqual(PriceEstimator.depreciationFactor(ageYears: 1), 0.85, accuracy: 0.0001)
-        XCTAssertEqual(PriceEstimator.depreciationFactor(ageYears: 0.5), 0.885, accuracy: 0.0001)
-        XCTAssertEqual(PriceEstimator.depreciationFactor(ageYears: 60), 0.05, accuracy: 0.0001)
+    /// A price cut on the new model counts in full, a rise by half.
+    func testPriceOfTheSameModelToday() throws {
+        func percent(today: Int?) throws -> Int? {
+            var result = try mx5()
+            result.currentPrice = today.map(price)
+            return ValueEstimate.priceTodayAdjustment(result)?.percent
+        }
+        XCTAssertNil(try percent(today: nil))
+        XCTAssertNil(try percent(today: 200_000))
+        XCTAssertEqual(try percent(today: 180_000), -10)
+        XCTAssertEqual(try percent(today: 100_000), -25)
+        XCTAssertEqual(try percent(today: 216_000), 4)
+        XCTAssertEqual(try percent(today: 400_000), 10)
+    }
+
+    func testCurrentPriceIsALaterYearStillOnSale() {
+        func record(_ year: Int, _ shekels: Int) -> NewCarPrice {
+            NewCarPrice(mehir: shekels, shem_yevuan: nil, kinuy_mishari: nil,
+                        shnat_yitzur: year, tozeret_cd: nil, degem_cd: nil)
+        }
+        let records = [record(2022, 156_500), record(2024, 168_500), record(2025, 169_990)]
+        XCTAssertEqual(NewCarPrice.current(in: records, afterYear: 2022, now: now)?.mehir, 169_990)
+        XCTAssertNil(NewCarPrice.current(in: records, afterYear: 2025, now: now))
+        // Off sale since 2024: no price "today".
+        XCTAssertNil(NewCarPrice.current(in: Array(records.prefix(2)), afterYear: 2022, now: now))
+    }
+
+    func testMakeAdjustment() throws {
+        func percent(_ maker: String, _ fuel: String, _ age: Double) throws -> Int? {
+            let vehicle = try JSONDecoder().decode(Vehicle.self, from: Data(
+                "{\"mispar_rechev\":1,\"tozeret_nm\":\"\(maker)\",\"sug_delek_nm\":\"\(fuel)\"}".utf8))
+            return ValueEstimate.makeAdjustment(
+                LookupResult(vehicle: vehicle, spec: nil, mileage: nil, ownership: [],
+                             recalls: [], prices: []), ageYears: age)?.percent
+        }
+        XCTAssertEqual(try percent("טויוטה טורקיה", "בנזין", 3), 3)
+        XCTAssertEqual(try percent("טויוטה טורקיה", "בנזין", 12), 5)
+        XCTAssertNil(try percent("טויוטה יפן", "חשמל", 3))
+        XCTAssertEqual(try percent("די אס צרפת", "בנזין", 3), -9)
+        XCTAssertEqual(try percent("פיג'ו צרפת", "חשמל", 3), -9)
+        XCTAssertNil(try percent("פיג'ו צרפת", "בנזין", 3))
+        XCTAssertNil(try percent("קיה ד. קוריאה", "בנזין", 3))
     }
 }
 
@@ -147,7 +187,7 @@ extension ValueEstimateTests {
         let now = Date(timeIntervalSince1970: 1_795_392_000) // 2026-11-22
         let estimate = try XCTUnwrap(ValueEstimate.estimate(result, now: now))
         XCTAssertTrue(estimate.adjustments.isEmpty)
-        // About 91% of the list price after seven weeks.
-        XCTAssertEqual(Double(estimate.value), 359_900 * 0.91, accuracy: 3_000)
+        // About 92% of the list price after seven weeks.
+        XCTAssertEqual(Double(estimate.value), 359_900 * 0.92, accuracy: 3_000)
     }
 }

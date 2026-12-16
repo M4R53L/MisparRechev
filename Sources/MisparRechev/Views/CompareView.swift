@@ -20,10 +20,14 @@ enum CompareMetrics {
         }
         // Built with appends (not one array literal) to keep type-checking fast.
         var rows: [Row] = []
+        rows.append(make("רמת גימור") { $0.vehicle.trimLevel ?? Vehicle.trimMissing })
         rows.append(make("שנת ייצור") { $0.vehicle.year })
         rows.append(make("הספק (כ״ס)") { $0.spec?.horsepower.map(String.init) })
         rows.append(make("תיבת הילוכים") { $0.spec?.gearbox })
         rows.append(make("הנעה") { $0.spec?.driveType })
+        if a?.electricRangeKm != nil || b?.electricRangeKm != nil {
+            rows.append(make("טווח חשמלי (ק״מ)") { $0.electricRangeText })
+        }
         rows.append(make("קילומטראז׳") { $0.mileage?.mileageKm })
         rows.append(make("ידיים (ללא סוחר)") { $0.ownership.isEmpty ? nil : String($0.ownership.ownerCount) })
         rows.append(make("ריקולים פתוחים") { String($0.recalls.count) })
@@ -39,8 +43,11 @@ enum CompareMetrics {
                 .map { FuelConsumption.kmPerLitre($0.combined) }
         })
         rows.append(make("סיכום לקונה") { BuyingVerdict.assess($0).shortSummary ?? "בלי סימני אזהרה" })
-        rows.append(make("שווי מוערך") { result in
-            ValueEstimate.estimate(result).map { PriceEstimator.formatted($0.value) }
+        rows.append(make("שווי מוערך (₪)") { result in
+            // The unit sits in the label: the narrow column has no room for it.
+            ValueEstimate.estimate(result).map {
+                PriceEstimator.formattedRange($0.range).replacingOccurrences(of: " ₪", with: "")
+            }
         })
         return rows
     }

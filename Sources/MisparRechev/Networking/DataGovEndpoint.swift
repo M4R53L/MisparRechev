@@ -79,12 +79,14 @@ enum DataGovEndpoint {
     static let priceResourceID = "39f455bf-6db0-4926-859d-017f34eacbcb"
 
     /// Builds a `datastore_search` URL for the new-car price resource,
-    /// filtered on the four model-identity keys (values as JSON strings, per
-    /// the usual data.gov.il quirk).
+    /// filtered on the model-identity keys (values as JSON strings, per the
+    /// usual data.gov.il quirk). The year is left out: a model keeps its code
+    /// while it is sold, so one query brings this car's list price and what
+    /// the same model costs new today.
     static func priceSearchURL(tozeretCd: Int, degemCd: Int, sugDegem: String,
-                               year: Int, limit: Int = 8) -> URL {
+                               limit: Int = 32) -> URL {
         var components = URLComponents(url: base, resolvingAgainstBaseURL: false)!
-        let filters = #"{"tozeret_cd":"\#(tozeretCd)","degem_cd":"\#(degemCd)","sug_degem":"\#(sugDegem)","shnat_yitzur":"\#(year)"}"#
+        let filters = #"{"tozeret_cd":"\#(tozeretCd)","degem_cd":"\#(degemCd)","sug_degem":"\#(sugDegem)"}"#
         components.queryItems = [
             URLQueryItem(name: "resource_id", value: priceResourceID),
             URLQueryItem(name: "filters", value: filters),

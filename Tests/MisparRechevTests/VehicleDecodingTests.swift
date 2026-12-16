@@ -234,9 +234,9 @@ final class VehicleDecodingTests: XCTestCase {
         XCTAssertEqual(price.shnat_yitzur, 2020)
     }
 
-    func testPriceEndpointFiltersOnFourKeys() throws {
+    func testPriceEndpointAsksForEveryYearOfTheModel() throws {
         let url = DataGovEndpoint.priceSearchURL(
-            tozeretCd: 1207, degemCd: 2, sugDegem: "P", year: 2020
+            tozeretCd: 1207, degemCd: 2, sugDegem: "P"
         )
         let comps = URLComponents(url: url, resolvingAgainstBaseURL: false)!
         let resource = comps.queryItems?.first { $0.name == "resource_id" }?.value
@@ -244,7 +244,7 @@ final class VehicleDecodingTests: XCTestCase {
         let limit = comps.queryItems?.first { $0.name == "limit" }?.value
         XCTAssertEqual(resource, DataGovEndpoint.priceResourceID)
         XCTAssertEqual(filters,
-                       #"{"tozeret_cd":"1207","degem_cd":"2","sug_degem":"P","shnat_yitzur":"2020"}"#)
+                       #"{"tozeret_cd":"1207","degem_cd":"2","sug_degem":"P"}"#)
         XCTAssertNotEqual(limit, "1")
     }
 

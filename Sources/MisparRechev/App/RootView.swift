@@ -70,6 +70,8 @@ struct RootView: View {
                        prices: result.prices,
                        electricRangeKm: result.electricRangeKm,
                        electricRangeStandard: result.electricRangeStandard,
+                       electricRangeMaxKm: result.electricRangeMaxKm,
+                       currentPrice: result.currentPrice,
                        freshness: freshness,
                        disabledPermit: result.disabledPermit)
         case .error(let error):

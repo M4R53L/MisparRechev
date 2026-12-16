@@ -12,6 +12,8 @@ struct ResultView: View {
     let prices: [NewCarPrice]
     let electricRangeKm: Int?
     var electricRangeStandard: ElectricRange.Standard? = nil
+    var electricRangeMaxKm: Int? = nil
+    var currentPrice: NewCarPrice? = nil
     let freshness: DataFreshness
     var disabledPermit: DisabledPermit? = nil
 
@@ -24,11 +26,10 @@ struct ResultView: View {
 
     /// The report below the key facts is split into three short tabs
     /// instead of one long scroll.
-    private enum ReportTab: String, CaseIterable, Identifiable {
+    private enum ReportTab: String {
         case summary = "סיכום"
         case history = "היסטוריה"
         case specs = "מפרט"
-        var id: String { rawValue }
     }
     @State private var tab: ReportTab = .summary
 
@@ -42,6 +43,8 @@ struct ResultView: View {
                      ownership: ownership, recalls: recalls,
                      prices: prices, electricRangeKm: electricRangeKm,
                      electricRangeStandard: electricRangeStandard,
+                     electricRangeMaxKm: electricRangeMaxKm,
+                     currentPrice: currentPrice,
                      disabledPermit: disabledPermit)
     }
 
@@ -140,14 +143,37 @@ struct ResultView: View {
 
     /// Stays pinned under the navigation bar once the key facts scroll away.
     private var tabPicker: some View {
-        Picker("חלק בדוח", selection: $tab) {
-            ForEach(ReportTab.allCases) { tab in
-                Text(tab.rawValue).tag(tab)
-            }
-        }
-        .pickerStyle(.segmented)
+        ReportTabBar(items: [
+            .init(tab: ReportTab.summary, title: ReportTab.summary.rawValue,
+                  systemImage: "checklist", fact: summaryFact),
+            .init(tab: ReportTab.history, title: ReportTab.history.rawValue,
+                  systemImage: "clock.arrow.circlepath", fact: historyFact),
+            .init(tab: ReportTab.specs, title: ReportTab.specs.rawValue,
+                  systemImage: "list.bullet.rectangle", fact: specsFact)
+        ], selection: $tab)
         .padding(.vertical, Theme.Spacing.s)
         .background(Theme.Colors.background)
+    }
+
+    private var summaryFact: String {
+        let count = BuyingVerdict.assess(fullResult).rows.filter { $0.severity != .good }.count
+        switch count {
+        case 0:  return "ללא הערות"
+        case 1:  return "הערה אחת"
+        default: return "\(count) הערות"
+        }
+    }
+
+    private var historyFact: String {
+        switch ownership.ownerCount {
+        case 0:  return "רישוי ובדיקות"
+        case 1:  return "בעלים אחד"
+        default: return "\(ownership.ownerCount) בעלים"
+        }
+    }
+
+    private var specsFact: String {
+        spec?.horsepower.map { "\($0) כ״ס" } ?? "נתוני הדגם"
     }
 
     @ViewBuilder
@@ -192,12 +218,14 @@ struct ResultView: View {
         HStack(alignment: .center, spacing: Theme.Spacing.m) {
             BrandLogo(brand: vehicle.brand, fallbackName: vehicle.manufacturer, size: 52)
 
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
                 Text(vehicle.reportTitle)
                     .font(Theme.Typography.title)
                     .foregroundStyle(Theme.Colors.textPrimary)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
+
+                TrimBadge(trim: vehicle.trimLevel)
 
                 ForEach([heroSubtitle, heroImportLine].compactMap { $0 }, id: \.self) { line in
                     Text(verbatim: line)
@@ -222,14 +250,8 @@ struct ResultView: View {
         return [importType, vehicle.countryOfManufacture].compactMap { $0 }.joined(separator: ", ")
     }
 
-    /// "רמת גימור S" under the title; the year joins it only when the key
-    /// facts grid is not there to show it.
-    private var heroSubtitle: String? {
-        var parts: [String] = []
-        if !inGrid("שנת ייצור"), let year = vehicle.year { parts.append(year) }
-        if let trim = vehicle.trimLevel { parts.append("רמת גימור \(trim)") }
-        return parts.isEmpty ? nil : parts.joined(separator: ", ")
-    }
+    /// The year, only when the key facts card is not there to show it.
+    private var heroSubtitle: String? { inGrid("שנת ייצור") ? nil : vehicle.year }
 
     /// Star toggle pinning this vehicle as "הרכב שלי".
     private var pinButton: some View {
@@ -310,20 +332,22 @@ struct ResultView: View {
 
     // MARK: - Key facts
 
+    /// One compact card, so the tabs below it stay on the first screen.
     @ViewBuilder
     private var keyFacts: some View {
         let facts = fullResult.headlineFacts
         if !facts.isEmpty {
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Theme.Spacing.s),
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Theme.Spacing.m,
+                                                         alignment: .topLeading),
                                      count: 3),
-                      spacing: Theme.Spacing.s) {
+                      alignment: .leading, spacing: Theme.Spacing.m) {
                 ForEach(facts) { fact in
-                    VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
-                        Image(systemName: fact.systemImage)
-                            .font(.system(.body, weight: .semibold))
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(fact.label)
+                            .font(Theme.Typography.caption)
                             .foregroundStyle(Theme.Colors.textSecondary)
-                            .frame(height: 24)
-                            .accessibilityHidden(true)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
                         HStack(alignment: .firstTextBaseline, spacing: 3) {
                             Text(fact.value)
                                 .font(Theme.Typography.figure)
@@ -336,22 +360,18 @@ struct ResultView: View {
                                     .foregroundStyle(Theme.Colors.textSecondary)
                             }
                         }
-                        Text(fact.label)
-                            .font(Theme.Typography.caption)
-                            .foregroundStyle(Theme.Colors.textSecondary)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
                     }
-                    .padding(Theme.Spacing.m)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(
-                        RoundedRectangle(cornerRadius: Theme.Radius.large, style: .continuous)
-                            .fill(Theme.Colors.surface)
-                    )
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("\(fact.label): \(fact.value) \(fact.unit ?? "")")
                 }
             }
+            .padding(.horizontal, Theme.Spacing.l)
+            .padding(.vertical, Theme.Spacing.m)
+            .background(
+                RoundedRectangle(cornerRadius: Theme.Radius.large, style: .continuous)
+                    .fill(Theme.Colors.surface)
+            )
         }
     }
 
@@ -416,7 +436,8 @@ struct ResultView: View {
              unit: "ק״מ לליטר", numeric: true),
          row("צריכת דלק בין־עירונית", fuelConsumption?.highway.map(FuelConsumption.kmPerLitre),
              unit: "ק״מ לליטר", numeric: true),
-         row(ElectricRange.label(electricRangeStandard), electricRangeKm, unit: "ק״מ"),
+         row(ElectricRange.label(electricRangeStandard), fullResult.electricRangeText,
+             unit: "ק״מ", numeric: true),
          inGrid("תיבת הילוכים") ? nil : row("תיבת הילוכים", spec?.gearbox),
          row("הנעה", spec?.driveType),
          row("טכנולוגיית הנעה", spec?.driveTechnology),
@@ -552,6 +573,12 @@ struct ResultView: View {
                     if index > 0 { Divider() }
                     // Three cells sit on one line rather than leaving an orphan.
                     specGrid(group, columns: group.count == 3 ? 3 : 2)
+                }
+                if electricRangeMaxKm != nil {
+                    Text("המאגר לא מציין איזו גרסה של הדגם זו, ולכן מוצג הטווח מהגרסה הקצרה עד הארוכה.")
+                        .font(Theme.Typography.caption)
+                        .foregroundStyle(Theme.Colors.textTertiary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 if fuelConsumption != nil {
                     Text("צריכת הדלק מחושבת מנתון פליטת ה־CO2 של היצרן. בנסיעה בפועל היא בדרך כלל גבוהה יותר.")
@@ -767,12 +794,12 @@ struct ResultView: View {
         }
         if let m = vehicle.manufacturer { lines.append("יצרן: \(m)") }
         if let d = vehicle.model        { lines.append("דגם: \(d)") }
-        if let t = vehicle.trimLevel    { lines.append("רמת גימור: \(t)") }
+        lines.append("רמת גימור: \(vehicle.trimLevel ?? Vehicle.trimMissing)")
         if let y = vehicle.year         { lines.append("שנת ייצור: \(y)") }
         if let c = vehicle.tzeva_rechev { lines.append("צבע: \(c)") }
         if let f = vehicle.sug_delek_nm  { lines.append("סוג דלק: \(f)") }
         if let hp = spec?.horsepower     { lines.append("הספק: \(hp) כ״ס") }
-        if let er = electricRangeKm      { lines.append("\(ElectricRange.label(electricRangeStandard)): \(er) ק״מ") }
+        if let er = fullResult.electricRangeText { lines.append("\(ElectricRange.label(electricRangeStandard)): \(er) ק״מ\(electricRangeMaxKm == nil ? "" : ", לפי גרסה")") }
         if let cc = displacementCC       { lines.append("נפח מנוע: \(cc) סמ״ק") }
         if let fuel = fuelConsumption {
             lines.append("צריכת דלק משולבת (מחושבת): \(FuelConsumption.display(fuel.combined))")
@@ -824,7 +851,7 @@ struct ResultView: View {
         if let manual = manualPrice {
             lines.append("שווי מעודכן: \(PriceEstimator.formatted(manual)) (הוזן ידנית)")
         } else if let estimate = ValueEstimate.estimate(fullResult) {
-            lines.append("שווי מוערך כיום: \(PriceEstimator.formatted(estimate.value)) (אומדן בלבד)")
+            lines.append("שווי מוערך כיום: \(PriceEstimator.formattedRange(estimate.range)) (אומדן בלבד)")
             for adjustment in estimate.adjustments {
                 lines.append("  - \(adjustment.label): \(adjustment.percentText)")
             }

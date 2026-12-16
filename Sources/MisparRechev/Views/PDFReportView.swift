@@ -93,7 +93,7 @@ struct PDFReportView: View {
     private var headerSubtitle: String? {
         var parts: [String] = []
         if let year = vehicle.year { parts.append(year) }
-        if let trim = vehicle.trimLevel { parts.append("רמת גימור \(trim)") }
+        parts.append("רמת גימור " + (vehicle.trimLevel ?? Vehicle.trimMissing))
         if let importType = vehicle.importType { parts.append(importType) }
         return parts.isEmpty ? nil : parts.joined(separator: ", ")
     }
@@ -352,7 +352,7 @@ struct PDFReportView: View {
             group("הרכב", "car.fill", [
                 ("יצרן", vehicle.manufacturer),
                 ("דגם", vehicle.model),
-                ("רמת גימור", vehicle.trimLevel),
+                ("רמת גימור", vehicle.trimLevel ?? Vehicle.trimMissing),
                 ("שנת ייצור", vehicle.year),
                 ("צבע", vehicle.tzeva_rechev),
                 ("סוג רכב", vehicle.vehicleType),
@@ -367,7 +367,8 @@ struct PDFReportView: View {
                 ("הספק", spec?.horsepower.map { "\($0) כ״ס" }),
                 ("נפח מנוע", (vehicle.nefach_manoa ?? spec?.displacementCC).map { "\($0) סמ״ק" }),
                 ("צריכת דלק (מחושבת)", fuel.map { "\(FuelConsumption.kmPerLitre($0.combined)) ק״מ לליטר" }),
-                (ElectricRange.label(result.electricRangeStandard), result.electricRangeKm.map { "\($0) ק״מ" }),
+                (ElectricRange.label(result.electricRangeStandard), result.electricRangeText.map {
+                    "\($0) ק״מ\(result.electricRangeMaxKm == nil ? "" : ", לפי גרסה")" }),
                 ("תיבת הילוכים", spec?.gearbox),
                 ("הנעה", spec?.driveType),
                 ("טכנולוגיית הנעה", spec?.driveTechnology),
@@ -400,12 +401,13 @@ struct PDFReportView: View {
 
     private var priceGroup: Group? {
         let estimate = manualValue == nil ? ValueEstimate.estimate(result) : nil
-        let value = manualValue ?? estimate?.value
+        let value = manualValue.map(PriceEstimator.formatted)
+            ?? estimate.map { PriceEstimator.formattedRange($0.range) }
         let listPrice = result.prices.count == 1 ? result.prices.first?.mehir : nil
         var rows: [(String, String?)] = [
             ("מחיר מחירון כחדש", listPrice.flatMap { $0 > 0 ? PriceEstimator.formatted($0) : nil }),
             (manualValue == nil ? "שווי מוערך כיום" : "שווי מעודכן (הוזן ידנית)",
-             value.map(PriceEstimator.formatted))
+             value)
         ]
         for adjustment in estimate?.adjustments ?? [] {
             rows.append((adjustment.label, adjustment.percentText))
@@ -413,7 +415,7 @@ struct PDFReportView: View {
         rows.append(("יבואן", result.prices.count == 1 ? result.prices.first?.importer : nil))
         return group("מחירון", "shekelsign.circle.fill", rows, note: value == nil ? nil
             : manualValue == nil
-                ? "אומדן בלבד לפי גיל, קילומטראז׳ והיסטוריה. אינו תחליף למחירון מקצועי."
+                ? "אומדן בלבד לפי גיל, סוג הנעה, קילומטראז׳ והיסטוריה. אינו תחליף למחירון מקצועי."
                 : "הוזן ידנית על־פי מחירון חיצוני.")
     }
 

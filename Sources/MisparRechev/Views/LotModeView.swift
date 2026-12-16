@@ -208,6 +208,7 @@ struct LotModeView: View {
                                 Spacer(minLength: Theme.Spacing.xs)
                                 PlateView(number: String(plate), size: .compact)
                             }
+                            TrimBadge(trim: result.vehicle.trimLevel, compact: true)
                             verdictLine(result)
                         }
                     }
@@ -227,7 +228,7 @@ struct LotModeView: View {
     private func verdictLine(_ result: LookupResult) -> some View {
         let verdict = BuyingVerdict.assess(result)
         let year = result.vehicle.year
-        let value = ValueEstimate.estimate(result).map { PriceEstimator.approximate($0.value) }
+        let value = ValueEstimate.estimate(result).map { PriceEstimator.formattedRange($0.range) }
         let text = [year, value, verdict.shortSummary ?? "בלי סימני אזהרה"].compactMap { $0 }
             .joined(separator: ", ")
         return HStack(spacing: 4) {

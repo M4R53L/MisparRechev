@@ -142,9 +142,11 @@ model/trim/year since 1996. It is joined to a vehicle on **four keys** —
 `tozeret_cd`, `degem_cd`, `sug_degem`, `shnat_yitzur` — which normally yields
 exactly one record (also `shem_yevuan`, the importer). Vehicles resolved from
 the fallback datasets (imports, motorcycles, heavy trucks) have no `degem_cd`,
-so they show no price. The app derives a **rough current-value estimate** from
-the new price (−15% first year, −10%/year after, floored at 5%) — clearly
-disclaimed, since the authoritative used-car guide (מחירון לוי יצחק) is
+so they show no price. The request leaves out `shnat_yitzur`:
+a model keeps its code while it is sold, so one call returns the car's own list
+price and what the same model costs new today. The app derives a **rough
+current-value range** from both (a depreciation curve per powertrain, then
+mileage, owners, past use and make), clearly disclaimed, since the authoritative used-car guide (מחירון לוי יצחק) is
 proprietary with no public API; the app links out to it instead.
 
 The **model-spec** resource (`142afde2`, "מאגר דגמי רכב") is the per-model/

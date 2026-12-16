@@ -40,8 +40,10 @@ final class VehicleService {
                                                       session: session)
         return LookupResult(vehicle: vehicle, spec: spec, mileage: mileage,
                             ownership: ownership, recalls: recalls,
-                            prices: prices, electricRangeKm: electricRange?.km,
+                            prices: prices.own, electricRangeKm: electricRange?.km,
                             electricRangeStandard: electricRange?.standard,
+                            electricRangeMaxKm: electricRange?.maxKm,
+                            currentPrice: prices.current,
                             disabledPermit: await permitTask)
     }
 
@@ -154,18 +156,21 @@ final class VehicleService {
     // MARK: - New-car list price (optional)
 
     /// Returns the importer list-price record(s) for the vehicle's exact
-    /// model/trim/year — normally one. Empty when the vehicle lacks the model
-    /// codes (fallback/deregistered vehicles) or the price resource misses it.
-    private func fetchPrices(for vehicle: Vehicle) async -> [NewCarPrice] {
+    /// model/trim/year (normally one) and the model's price today. Empty when
+    /// the vehicle lacks the model codes (fallback/deregistered vehicles) or
+    /// the price resource misses it.
+    private func fetchPrices(for vehicle: Vehicle) async -> (own: [NewCarPrice], current: NewCarPrice?) {
         guard let tozeretCd = vehicle.tozeret_cd,
               let degemCd = vehicle.degem_cd,
               let sugDegem = vehicle.sug_degem,
-              let year = vehicle.shnat_yitzur else { return [] }
+              let year = vehicle.shnat_yitzur else { return ([], nil) }
         let url = DataGovEndpoint.priceSearchURL(
-            tozeretCd: tozeretCd, degemCd: degemCd, sugDegem: sugDegem, year: year
+            tozeretCd: tozeretCd, degemCd: degemCd, sugDegem: sugDegem
         )
-        guard let records = try? await fetchRecords(NewCarPrice.self, url: url) else { return [] }
-        return records.filter { $0.tozeret_cd == tozeretCd && $0.degem_cd == degemCd }
+        guard let records = try? await fetchRecords(NewCarPrice.self, url: url) else { return ([], nil) }
+        let model = records.filter { $0.tozeret_cd == tozeretCd && $0.degem_cd == degemCd }
+        return (model.filter { $0.shnat_yitzur == year },
+                NewCarPrice.current(in: model, afterYear: year))
     }
 
     // MARK: - Model spec sheet (optional)

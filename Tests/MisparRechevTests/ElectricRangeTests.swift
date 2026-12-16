@@ -298,6 +298,76 @@ final class ElectricRangeTests: XCTestCase {
                                             kind: .plugInHybrid, year: 2026, horsepower: nil)?.km, 63)
     }
 
+    /// Real Kia EV3 and XPeng G6 rows: gross weight tells the batteries
+    /// apart, then motor power where two versions weigh the same.
+    func testTableLookupUsesGrossWeight() throws {
+        let json = #"""
+        {"version":1,"years":[2021,2026],"models":{
+          "EV3":{"B":{"2025":[[150,604,383,2355],[150,583,246,2355],[150,436,439,2270],[150,428,194,2270]]}},
+          "G6":{"B":{"2025":[[210,570,456,2553],[190,435,421,2553],[350,550,176,2638]],
+                     "2026":[[190,435,90,2553]]}},
+          "MODEL 3":{"B":{"2025":[[366,614,696,2232],[377,567,331,2232]]}},
+          "TUCSON":{"P":{"2024":[[67,62,500,2175],[67,50,400,2290]]}}
+        }}
+        """#
+        let table = try JSONDecoder().decode(ElectricRangeTable.self, from: Data(json.utf8))
+        func find(_ name: String, trim: String? = nil, _ kind: ElectricRange.Kind = .battery,
+                  year: Int = 2025, hp: Int?, kg: Int?) -> ElectricRange.Value? {
+            ElectricRange.lookup(in: table, name: name, trim: trim, kind: kind, year: year,
+                                 horsepower: hp, grossWeightKg: kg)
+        }
+        // One motor, same name and year: 168 km apart.
+        XCTAssertEqual(find("EV3", hp: 204, kg: 2355), .init(km: 604, standard: .wltp))
+        XCTAssertEqual(find("EV3", hp: 204, kg: 2270), .init(km: 436, standard: .wltp))
+        // The weight matches the version even with no horsepower on record.
+        XCTAssertEqual(find("G6", hp: nil, kg: 2638), .init(km: 550, standard: .wltp))
+        XCTAssertEqual(find("G6", hp: 286, kg: 2553), .init(km: 570, standard: .wltp))
+        XCTAssertEqual(find("G6", hp: 258, kg: 2553), .init(km: 435, standard: .wltp))
+        // The long battery is missing from 2026: its 2025 figure, not the
+        // short battery's 2026 one.
+        XCTAssertEqual(find("G6", year: 2026, hp: 286, kg: 2553), .init(km: 570, standard: .wltp))
+        // Long Range and Performance: one weight, 11 kW apart.
+        XCTAssertEqual(find("MODEL 3", hp: 498, kg: 2232), .init(km: 614, standard: .wltp))
+        XCTAssertEqual(find("MODEL 3", hp: 513, kg: 2232), .init(km: 567, standard: .wltp))
+        XCTAssertEqual(find("TUCSON", .plugInHybrid, hp: 265, kg: 2290), .init(km: 50, standard: .wltp))
+    }
+
+    /// Nothing identifies the version: both ends, unless the trim names the
+    /// battery. Never a silent guess.
+    func testUnknownVersionGivesBothEnds() throws {
+        let rows = [row(ep: 150, zr: 604, n: 400), row(ep: 150, zr: 436, n: 440),
+                    row(ep: 150, zr: 999, n: 1), row(ep: 150, zr: 300, n: 1)]
+        func find(_ trim: String?) -> (km: Int, maxKm: Int?)? {
+            ElectricRange.resolve(rows: rows, horsepower: 204, grossWeightKg: 1, trim: trim, kind: .battery)
+        }
+        XCTAssertEqual(find("PREMIUM")?.km, 436)
+        XCTAssertEqual(find("PREMIUM")?.maxKm, 604)
+        XCTAssertEqual(find("EXECUTIVE LR")?.km, 604)
+        XCTAssertNil(find("EXECUTIVE LR")?.maxKm)
+        XCTAssertEqual(find("PREMIUM SR")?.km, 436)
+        XCTAssertNil(find("PREMIUM SR")?.maxKm)
+        // Wheel sizes are not versions: one figure, the common one.
+        let wheels = ElectricRange.resolve(rows: [row(ep: 208, zr: 455, n: 647), row(ep: 208, zr: 430, n: 93)],
+                                           horsepower: nil, grossWeightKg: nil, trim: nil, kind: .battery)
+        XCTAssertEqual(wheels?.km, 455)
+        XCTAssertNil(wheels?.maxKm)
+        XCTAssertEqual(ElectricRange.display(km: 436, maxKm: 604), "\u{2066}436–604\u{2069}")
+        XCTAssertEqual(ElectricRange.display(km: 436, maxKm: nil), "436")
+    }
+
+    func testBatterySizeFromTrim() {
+        for trim in ["EXECUTIVE LR", "LONG RANGE", "LR-DM", "PREM LR RWD"] {
+            XCTAssertEqual(ElectricRange.batterySize(trim: trim), .long, trim)
+        }
+        for trim in ["SR DIAMONDX", "STAND RANGE", "STD RANGE", "SR PLUS"] {
+            XCTAssertEqual(ElectricRange.batterySize(trim: trim), .short, trim)
+        }
+        // "LR72" is Skywell's short battery: not the word "LR".
+        for trim in ["LR72PREMIUM", "PREMIUM", nil] {
+            XCTAssertNil(ElectricRange.batterySize(trim: trim))
+        }
+    }
+
     func testQueryNameFoldsDiacritics() {
         XCTAssertEqual(ElectricRange.queryName(from: "Citroën ë-C4"), "CITROEN E-C4")
     }
