@@ -22,7 +22,10 @@ struct SearchView: View {
     /// Camera scanning needs a device with a camera and an A12+ Neural Engine
     /// (every iOS 17 device qualifies); false on the simulator, hiding the button.
     private var canScan: Bool {
-        DataScannerViewController.isSupported && DataScannerViewController.isAvailable
+        #if DEBUG
+        if DemoScanner.isOn { return true }
+        #endif
+        return DataScannerViewController.isSupported && DataScannerViewController.isAvailable
     }
 
     var body: some View {

@@ -77,7 +77,7 @@ struct MyCarWidgetView: View {
     }
 
     private func plateChip(_ plate: Int) -> some View {
-        Text(String(plate))
+        Text(PlateFormat.dashed(plate))
             .font(.system(size: 15, weight: .heavy, design: .rounded))
             .monospacedDigit()
             .foregroundStyle(WidgetTheme.plateText)
@@ -187,9 +187,11 @@ struct MyCarWidgetView: View {
     }
 
     private func relative(_ date: Date) -> String {
+        // Under a minute reads "עכשיו", not "לפני 37 שנ'".
+        if entry.date.timeIntervalSince(date) < 60 { return "עכשיו" }
         let formatter = RelativeDateTimeFormatter()
         formatter.locale = Locale(identifier: "he_IL")
-        formatter.unitsStyle = .short
+        formatter.unitsStyle = .full
         return formatter.localizedString(for: date, relativeTo: entry.date)
     }
 }

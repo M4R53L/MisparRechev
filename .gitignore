@@ -42,3 +42,5 @@ fastlane/test_output
 # Editor / OS
 .vscode/
 .idea/
+# Marketing working files (Instagram Reel, assets, copy)
+marketing/

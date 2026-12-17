@@ -244,6 +244,25 @@ extension ScreenshotTests {
         shoot("lot-3-compare")
     }
 
+    /// App Store screenshot 02: the scanner reading a plate. The simulator
+    /// camera is black, so `-demoScanner YES` swaps in a photo of a car with
+    /// plate 11-111-11 (Debug only). The simulator reads the photo straight
+    /// from the repo.
+    func testScannerDemo() throws {
+        let app = makeApp()
+        let photo = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("docs/AppStoreAssets/scanner-car.jpg").path
+        app.launchArguments += ["-demoScanner", "YES", "-demoScannerImage", photo]
+        app.launch()
+        let camera = app.buttons["סריקת לוחית רישוי במצלמה"]
+        XCTAssertTrue(camera.waitForExistence(timeout: 10), "scanner button not found")
+        camera.tap()
+        XCTAssertTrue(app.buttons["אישור המספר שזוהה"].waitForExistence(timeout: 5))
+        sleep(2)
+        shoot("as-2-scanner")
+    }
+
     /// App Store screenshots 01, 02, 03, 05 and 06 for version 1.1. Run on a
     /// 6.9" simulator with a fresh install, so no history or pinned car shows.
     /// `testExtraScreens` takes 04 (the widget) and 07 (the my-car card).
@@ -281,7 +300,7 @@ extension ScreenshotTests {
         app.launch()
         search(app, plate: "3256880")
         tab("מפרט")
-        dragUp(0.3)
+        dragUp(0.17)
         shoot("as-6-specs")
 
         // 3. An open recall.
@@ -304,6 +323,10 @@ extension ScreenshotTests {
             app.buttons["הוספה"].tap()
         }
         sleep(15)
+        // Hide the number pad: a slow drag down the list dismisses it.
+        let top = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
+        top.press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.97)))
+        sleep(2)
         shoot("as-5-lot")
     }
 }

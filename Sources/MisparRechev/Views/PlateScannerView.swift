@@ -258,13 +258,11 @@ struct PlateScannerSheet: View {
             if isUnavailable {
                 permissionFallback
             } else {
-                DataScannerRepresentable(
-                    onPlateFound: onPlateFound,
-                    onCandidate: { liveCandidate = $0 },
-                    onUnavailable: { isUnavailable = true }
-                )
-                .ignoresSafeArea()
+                cameraFeed
                 viewfinderOverlay
+                #if DEBUG
+                if DemoScanner.isOn { DemoScannerCaption() }
+                #endif
             }
 
             VStack {
@@ -297,6 +295,32 @@ struct PlateScannerSheet: View {
         }
         .background(Color.black.ignoresSafeArea())
         .onDisappear { setTorch(false) }
+        #if DEBUG
+        .onAppear { if DemoScanner.isOn { liveCandidate = DemoScanner.candidate } }
+        #endif
+    }
+
+    /// The live camera; in Debug builds launched with `-demoScanner YES`,
+    /// a drawn car for App Store screenshots (the simulator camera is black).
+    @ViewBuilder private var cameraFeed: some View {
+        #if DEBUG
+        if DemoScanner.isOn {
+            DemoCarScene().ignoresSafeArea()
+        } else {
+            liveScanner
+        }
+        #else
+        liveScanner
+        #endif
+    }
+
+    private var liveScanner: some View {
+        DataScannerRepresentable(
+            onPlateFound: onPlateFound,
+            onCandidate: { liveCandidate = $0 },
+            onUnavailable: { isUnavailable = true }
+        )
+        .ignoresSafeArea()
     }
 
     // MARK: - Live candidate

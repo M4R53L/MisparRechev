@@ -88,6 +88,7 @@ targets:
       - path: Sources/MisparRechevWidgets
       - path: Sources/MisparRechev/Persistence/MyCarStore.swift
       - path: Sources/MisparRechev/Utilities/PlateDates.swift
+      - path: Sources/MisparRechev/Utilities/PlateFormat.swift
     entitlements:
       path: Sources/MisparRechevWidgets/MisparRechevWidgets.entitlements
       properties:
