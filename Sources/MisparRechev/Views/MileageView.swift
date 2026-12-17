@@ -10,7 +10,7 @@ struct MileageView: View {
                 InfoRow(label: "קילומטראז׳", value: km,
                         systemImage: "speedometer", monospaced: true)
             } else {
-                InfoRow(label: "קילומטראז׳", value: "קילומטראז׳ לא מדווח")
+                InfoRow(label: "קילומטראז׳", value: "לא נרשם קילומטראז׳")
             }
         }
     }

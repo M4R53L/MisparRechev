@@ -29,13 +29,13 @@ struct SettingsView: View {
                             viewModel.unpinCar()
                         }
                     } else {
-                        Text("עדיין לא נבחר רכב. פתחו דוח של רכב והקישו על הכוכב.")
+                        Text("עוד לא בחרתם רכב. חפשו את הרכב שלכם ולחצו על הכוכב.")
                             .foregroundStyle(Theme.Colors.textSecondary)
                     }
                 } header: {
                     Text("הרכב שלי")
                 } footer: {
-                    Text("לרכב שסומן נשלחות תזכורות 30 ו־7 ימים לפני שהטסט פג, והתראה כשנפתח ריקול חדש.")
+                    Text("נזכיר לכם 30 ימים ו־7 ימים לפני שהטסט נגמר, וגם ביום עצמו. אם יהיה ריקול חדש, נעדכן.")
                 }
 
                 Section("עזרה") {
@@ -46,7 +46,7 @@ struct SettingsView: View {
                             hasSeenOnboarding = false
                         }
                     } label: {
-                        Label("הצגת המדריך מחדש", systemImage: "play.circle")
+                        Label("לראות שוב את המדריך", systemImage: "play.circle")
                     }
                 }
 
@@ -60,7 +60,7 @@ struct SettingsView: View {
                 } header: {
                     Text("המידע שלי")
                 } footer: {
-                    Text("החיפושים נשמרים במכשיר הזה בלבד. האפליקציה לא אוספת מידע אישי.")
+                    Text("החיפושים נשמרים רק באייפון שלכם. אנחנו לא אוספים מידע אישי.")
                 }
 
                 Section("אודות") {

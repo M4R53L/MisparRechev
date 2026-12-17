@@ -25,7 +25,7 @@ struct DeregisteredBannerView: View {
                 InfoRow(label: "תאריך ביטול", value: formatted, monospaced: true)
             }
 
-            Text("הרכב אינו רשום עוד לתנועה; הנתונים המוצגים הם הרשומה האחרונה שנשמרה במאגר")
+            Text("הרכב כבר לא רשום לנסיעה. אלה הפרטים האחרונים שנשמרו עליו במאגר.")
                 .font(Theme.Typography.caption)
                 .foregroundStyle(Theme.Colors.textSecondary)
         }

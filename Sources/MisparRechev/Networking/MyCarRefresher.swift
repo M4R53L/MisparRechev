@@ -106,10 +106,10 @@ final class MyCarRefresher {
         let reminders = Self.reminderDates(tokefDt: tokefDt)
         for reminder in reminders {
             let content = UNMutableNotificationContent()
-            content.title = "תוקף הטסט מתקרב"
+            content.title = "הטסט עומד להיגמר"
             content.body = reminder.daysBefore == 0
-                ? "הטסט של \(title) פג היום. זכרו לחדש"
-                : "הטסט של \(title) יפוג בעוד \(reminder.daysBefore) ימים"
+                ? "הטסט של \(title) נגמר היום. אל תשכחו לעשות טסט"
+                : "הטסט של \(title) נגמר בעוד \(reminder.daysBefore) ימים"
             content.sound = .default
             let trigger = UNCalendarNotificationTrigger(dateMatching: reminder.components,
                                                        repeats: false)
@@ -124,10 +124,10 @@ final class MyCarRefresher {
     /// Immediate local notification for a newly opened recall.
     private func notifyRecall(_ recall: RecallRecord, plate: Int) {
         let content = UNMutableNotificationContent()
-        content.title = "ריקול חדש לרכב שלך"
+        content.title = "יש ריקול חדש לרכב שלכם"
         let what = [recall.category, recall.details].compactMap { $0 }.joined(separator: " — ")
         content.body = what.isEmpty
-            ? "נפתחה קריאת שירות לרכב \(plate). פרטים אצל היבואן"
+            ? "היצרן קורא לתקן את הרכב \(plate). התקשרו ליבואן לפרטים"
             : what
         content.sound = .default
         let identifier = "myCar.recall.\(recall.RECALL_ID ?? plate)"

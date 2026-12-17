@@ -16,7 +16,7 @@ struct ErrorView: View {
                     .font(Theme.Typography.title)
                     .foregroundStyle(Theme.Colors.textPrimary)
                     .multilineTextAlignment(.center)
-                Text(error.errorDescription ?? "אירעה שגיאה לא צפויה")
+                Text(error.errorDescription ?? "משהו השתבש. נסו שוב.")
                     .font(Theme.Typography.body)
                     .foregroundStyle(Theme.Colors.textSecondary)
                     .multilineTextAlignment(.center)
@@ -47,7 +47,7 @@ struct ErrorView: View {
             Button {
                 viewModel.search()
             } label: {
-                Label("ניסיון נוסף", systemImage: "arrow.clockwise")
+                Label("לנסות שוב", systemImage: "arrow.clockwise")
             }
             .buttonStyle(PrimaryButtonStyle())
             .disabled(!viewModel.canSearch)
@@ -75,11 +75,11 @@ struct ErrorView: View {
 
     private var headline: String {
         switch error {
-        case .notFound:        return "הרכב לא נמצא"
-        case .invalidPlate:    return "מספר רישוי לא תקין"
-        case .network:         return "אין חיבור לרשת"
-        case .decoding:        return "שגיאת נתונים"
-        case .server:          return "תקלה זמנית בשירות"
+        case .notFound:        return "לא מצאנו את הרכב"
+        case .invalidPlate:    return "משהו לא נכון במספר"
+        case .network:         return "אין אינטרנט"
+        case .decoding:        return "משהו השתבש"
+        case .server:          return "המאגר לא זמין כרגע"
         }
     }
 

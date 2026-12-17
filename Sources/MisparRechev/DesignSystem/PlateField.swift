@@ -27,7 +27,7 @@ struct PlateField: View {
                     .lineLimit(1)
                     .focused($isFocused)
                     .frame(minHeight: 44)
-                    .accessibilityLabel("מספר רישוי")
+                    .accessibilityLabel("מספר רכב")
                     .accessibilityValue(text.isEmpty ? "ריק" : text)
 
                 clearButton
@@ -56,7 +56,7 @@ struct PlateField: View {
                 .frame(width: 40, height: 44)
                 .contentShape(Rectangle())
         }
-        .accessibilityLabel("נקה מספר רישוי")
+        .accessibilityLabel("ניקוי מספר הרכב")
         .buttonStyle(.plain)
     }
 }

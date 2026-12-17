@@ -19,7 +19,7 @@ struct MyCarWidget: Widget {
                 .environment(\.locale, Locale(identifier: "he_IL"))
         }
         .configurationDisplayName("הרכב שלי")
-        .description("תוקף הטסט וסטטוס הרכב המוצמד")
+        .description("מתי נגמר הטסט ואם יש ריקול")
         .supportedFamilies([.systemSmall, .systemMedium])
     }
 }

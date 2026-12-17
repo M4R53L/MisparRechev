@@ -4,9 +4,9 @@ import SwiftUI
 /// The current value is highlighted with a marker. If value is nil, shows "לא ידוע".
 struct PollutionScale: View {
     let value: Int?     // 1...15
-    let label: String   // default "קבוצת זיהום"
+    let label: String   // default "דרגת זיהום"
 
-    init(value: Int?, label: String = "קבוצת זיהום") {
+    init(value: Int?, label: String = "דרגת זיהום") {
         self.value = value
         self.label = label
     }

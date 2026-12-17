@@ -271,7 +271,7 @@ struct PlateScannerSheet: View {
                 Spacer()
                 if !isUnavailable {
                     VStack(spacing: Theme.Spacing.s) {
-                        Text("כוונו את המצלמה ללוחית הרישוי")
+                        Text("כוונו את המצלמה ללוחית")
                             .font(Theme.Typography.headline)
                             .foregroundStyle(.white)
                             .padding(.horizontal, Theme.Spacing.l)
@@ -310,7 +310,7 @@ struct PlateScannerSheet: View {
             onPlateFound(candidate.digits)
         } label: {
             HStack(spacing: Theme.Spacing.s) {
-                Text("זוהה:")
+                Text("זה המספר?")
                     .font(Theme.Typography.headline)
                     .foregroundStyle(.white)
                 Text(PlateRecognizer.formatted(candidate))
@@ -365,10 +365,10 @@ struct PlateScannerSheet: View {
             Image(systemName: "camera.fill")
                 .font(.system(size: 44, weight: .semibold))
                 .foregroundStyle(Theme.Colors.neutral)
-            Text("אין גישה למצלמה")
+            Text("אין לנו גישה למצלמה")
                 .font(Theme.Typography.title)
                 .foregroundStyle(Theme.Colors.textPrimary)
-            Text("כדי לסרוק לוחית רישוי יש לאשר גישה למצלמה בהגדרות")
+            Text("כדי לסרוק לוחית, אשרו לאפליקציה להשתמש במצלמה בהגדרות האייפון")
                 .font(Theme.Typography.body)
                 .foregroundStyle(Theme.Colors.textSecondary)
                 .multilineTextAlignment(.center)
@@ -377,7 +377,7 @@ struct PlateScannerSheet: View {
                     UIApplication.shared.open(url)
                 }
             } label: {
-                Text("פתיחת הגדרות")
+                Text("להגדרות")
                     .font(Theme.Typography.headline)
                     .foregroundStyle(Theme.Colors.textOnPrimary)
                     .padding(.horizontal, Theme.Spacing.xl)

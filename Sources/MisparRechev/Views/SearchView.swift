@@ -87,7 +87,7 @@ struct SearchView: View {
 
     private var plateAndButton: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.l) {
-            Text("הקלידו מספר רישוי וקבלו את פרטי הרכב ממאגרי משרד התחבורה")
+            Text("הקלידו מספר רכב ותראו מה רשום עליו במשרד התחבורה")
                 .font(Theme.Typography.body)
                 .foregroundStyle(Theme.Colors.textSecondary)
                 .multilineTextAlignment(.leading)
@@ -96,7 +96,7 @@ struct SearchView: View {
             PlateField(text: $viewModel.plateInput)
 
             if viewModel.scanOfflineNotice {
-                Label("אין חיבור לאינטרנט. המספר שנסרק הוזן בשדה.", systemImage: "wifi.slash")
+                Label("אין אינטרנט כרגע. המספר שסרקתם כבר מחכה בשורת החיפוש.", systemImage: "wifi.slash")
                     .font(Theme.Typography.caption)
                     .foregroundStyle(Theme.Colors.textSecondary)
             }
@@ -110,7 +110,7 @@ struct SearchView: View {
                 .buttonStyle(PrimaryButtonStyle())
                 .disabled(!viewModel.canSearch)
                 .accessibilityLabel("חיפוש")
-                .accessibilityHint("מבצע חיפוש לפי מספר הרישוי שהוזן")
+                .accessibilityHint("מבצע חיפוש לפי המספר שהקלדתם")
 
                 if canScan {
                     Button {
@@ -145,11 +145,11 @@ struct SearchView: View {
                     .frame(width: 32)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("מצב מגרש")
+                    Text("סריקה במגרש")
                         .font(Theme.Typography.bodyBold)
                         .foregroundStyle(Theme.Colors.textPrimary)
                     Text(viewModel.lot.entries.isEmpty
-                         ? "סורקים כמה רכבים ברצף ומשווים ביניהם"
+                         ? "סורקים כמה רכבים אחד אחרי השני ומשווים"
                          : "\(viewModel.lot.entries.count) רכבים ברשימה")
                         .font(Theme.Typography.caption)
                         .foregroundStyle(Theme.Colors.textSecondary)
@@ -289,7 +289,7 @@ struct SearchView: View {
     /// First-run state of the list: says what will appear here and how.
     private var emptyHistory: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.m) {
-            Text("מה תמצאו בדוח")
+            Text("מה תראו בדוח")
                 .font(Theme.Typography.headline)
                 .foregroundStyle(Theme.Colors.textPrimary)
                 .padding(.horizontal, Theme.Spacing.xs)
@@ -351,14 +351,14 @@ struct ReportHighlight: Identifiable {
     var id: String { title }
 
     static let all: [ReportHighlight] = [
-        .init(systemImage: "checkmark.seal.fill", title: "טסט ורישוי",
-              detail: "עד מתי הטסט בתוקף ומתי הרכב עלה לכביש"),
+        .init(systemImage: "checkmark.seal.fill", title: "טסט ורישיון רכב",
+              detail: "עד מתי יש טסט ומתי הרכב עלה לכביש"),
         .init(systemImage: "exclamationmark.triangle.fill", title: "ריקולים פתוחים",
-              detail: "קריאות תיקון של היצרן שעדיין לא בוצעו"),
-        .init(systemImage: "person.2.fill", title: "בעלויות וקילומטראז׳",
-              detail: "מי החזיק ברכב, ממתי, וכמה ק״מ נרשמו בטסט האחרון"),
-        .init(systemImage: "shekelsign.circle.fill", title: "מחירון ומפרט",
-              detail: "מחיר הרכב כחדש, רמת גימור, הספק ומערכות בטיחות")
+              detail: "תקלות שהיצרן מתקן בחינם ועוד לא טופלו"),
+        .init(systemImage: "person.2.fill", title: "ידיים וקילומטראז׳",
+              detail: "פרטי, ליסינג או השכרה, ממתי, וכמה ק״מ היו בטסט האחרון"),
+        .init(systemImage: "shekelsign.circle.fill", title: "מחיר ומפרט",
+              detail: "כמה עלה חדש, כמה הוא שווה היום, רמת גימור וכוחות סוס")
     ]
 }
 

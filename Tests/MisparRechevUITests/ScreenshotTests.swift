@@ -105,7 +105,7 @@ final class ScreenshotTests: XCTestCase {
 
         // 2. Pin as "הרכב שלי" (allow the notification permission alert), then
         //    the home screen shows the my-car card.
-        let pin = app.buttons["הצמד כרכב שלי"].firstMatch
+        let pin = app.buttons["סימון כרכב שלי"].firstMatch
         if pin.exists {  // already pinned on reruns — don't toggle it off
             pin.tap()
             let allow = springboard.alerts.buttons["Allow"]
@@ -222,10 +222,10 @@ extension ScreenshotTests {
     func testLotMode() throws {
         let app = makeApp()
         app.launch()
-        let entry = app.buttons.matching(NSPredicate(format: "label CONTAINS 'מצב מגרש'")).firstMatch
+        let entry = app.buttons.matching(NSPredicate(format: "label CONTAINS 'סריקה במגרש'")).firstMatch
         XCTAssertTrue(entry.waitForExistence(timeout: 10))
         entry.tap()
-        let field = app.textFields["הוספת מספר רישוי ידנית"]
+        let field = app.textFields["או הקלידו מספר רכב"]
         XCTAssertTrue(field.waitForExistence(timeout: 10))
         for plate in ["5970065", "3256880"] {
             field.tap()
@@ -293,10 +293,10 @@ extension ScreenshotTests {
         // 5. Lot mode with three cars.
         app.terminate()
         app.launch()
-        let entry = app.buttons.matching(NSPredicate(format: "label CONTAINS 'מצב מגרש'")).firstMatch
+        let entry = app.buttons.matching(NSPredicate(format: "label CONTAINS 'סריקה במגרש'")).firstMatch
         XCTAssertTrue(entry.waitForExistence(timeout: 10))
         entry.tap()
-        let field = app.textFields["הוספת מספר רישוי ידנית"]
+        let field = app.textFields["או הקלידו מספר רכב"]
         XCTAssertTrue(field.waitForExistence(timeout: 10))
         for plate in ["5970065", "3256880", "94230401"] {
             field.tap()

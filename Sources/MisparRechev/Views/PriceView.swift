@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// "מחירון" card: official importer list price for the model as new, a rough
+/// "מחיר" card: official importer list price for the model as new, a rough
 /// current-value estimate (clearly disclaimed) that the user can overwrite with
 /// a real valuation, the importer name, and a link out to Levi Yitzhak for an
 /// authoritative used-car valuation.
@@ -18,14 +18,14 @@ struct PriceView: View {
     private var estimate: ValueEstimate? { ValueEstimate.estimate(result) }
 
     var body: some View {
-        InfoCard(title: "מחירון", systemImage: "shekelsign.circle.fill") {
+        InfoCard(title: "מחיר", systemImage: "shekelsign.circle.fill") {
             if prices.count == 1, let listPrice = prices.first?.mehir, listPrice > 0 {
                 priceRow(value: PriceEstimator.formatted(listPrice)) {
-                    Text(verbatim: "מחיר מחירון כחדש (\(result.vehicle.year ?? "יבואן"))")
+                    Text(verbatim: "מחיר כחדש (\(result.vehicle.year ?? "יבואן"))")
                 }
             }
             if let today = result.currentPrice?.mehir {
-                InfoRow(label: "אותו דגם כחדש היום",
+                InfoRow(label: "אותו דגם חדש היום",
                         value: PriceEstimator.formatted(today),
                         monospaced: true)
             }
@@ -35,16 +35,16 @@ struct PriceView: View {
                         HStack(spacing: 5) {
                             Text(verbatim: "שווי")
                             estimateTag
-                            Text(verbatim: "כיום")
+                            Text(verbatim: "היום")
                         }
                     } else {
-                        Text(verbatim: "שווי מעודכן (הוזן ידנית)")
+                        Text(verbatim: "המחיר שהכנסתם")
                     }
                 }
                 if manualValue == nil {
                     estimateExplanation
                 } else {
-                    Text("הוזן ידנית על־פי מחירון חיצוני. מופיע גם בשיתוף ובדוח ה־PDF")
+                    Text("אתם הכנסתם את המחיר הזה. הוא יופיע גם בשיתוף וב־PDF.")
                         .font(Theme.Typography.caption)
                         .foregroundStyle(Theme.Colors.textTertiary)
                 }
@@ -63,13 +63,13 @@ struct PriceView: View {
             leviYitzhakLink
                 .padding(.top, Theme.Spacing.s)
         }
-        .alert("עדכון שווי הרכב", isPresented: $isEditing) {
-            TextField("שווי בשקלים", text: $draft)
+        .alert("כמה הרכב שווה?", isPresented: $isEditing) {
+            TextField("מחיר בשקלים", text: $draft)
                 .keyboardType(.numberPad)
             Button("שמירה") { commitDraft() }
             Button("ביטול", role: .cancel) {}
         } message: {
-            Text("הזן את השווי שמצאת במחירון (לוי יצחק). השווי יישמר לרכב זה ויופיע בדוח ה־PDF ובשיתוף.")
+            Text("הכניסו את המחיר שמצאתם במחירון לוי יצחק. נשמור אותו לרכב הזה, והוא יופיע גם בשיתוף וב־PDF.")
         }
         // Pre-select the current value so typing replaces it instead of
         // appending. SwiftUI's alert TextField has no selection API on iOS 17,
@@ -125,7 +125,7 @@ struct PriceView: View {
     /// "What moved the estimate": the age-only value, then each adjustment.
     private func breakdown(_ estimate: ValueEstimate) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            breakdownLine("לפי גיל וסוג הנעה בלבד", PriceEstimator.formatted(estimate.base))
+            breakdownLine("לפי גיל הרכב וסוג המנוע", PriceEstimator.formatted(estimate.base))
             ForEach(estimate.adjustments) { adjustment in
                 breakdownLine(adjustment.label, adjustment.percentText)
             }
@@ -156,14 +156,14 @@ struct PriceView: View {
                 if let estimate, !estimate.adjustments.isEmpty {
                     breakdown(estimate)
                 }
-                Text("האומדן מבוסס על גיל הרכב, סוג ההנעה, מחיר הדגם כחדש, הקילומטראז׳ וההיסטוריה שבמאגר. מצב הרכב ותאונות אינם ידועים לנו.")
+                Text("חישבנו לפי גיל הרכב, סוג המנוע, המחיר כחדש, הקילומטראז׳ ומה שרשום במאגר. אנחנו לא יודעים מה מצב הרכב ואם עבר תאונה.")
                     .font(Theme.Typography.caption)
                     .foregroundStyle(Theme.Colors.textTertiary)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(.top, Theme.Spacing.s)
         } label: {
-            Text("אומדן בלבד, אינו תחליף למחירון מקצועי")
+            Text("זו הערכה בלבד. למחיר מדויק בדקו במחירון.")
                 .font(Theme.Typography.caption)
                 .foregroundStyle(Theme.Colors.textSecondary)
                 .multilineTextAlignment(.leading)
@@ -172,12 +172,12 @@ struct PriceView: View {
     }
 
     static let tips = [
-        "רכב שעבר תאונה שווה פחות גם אחרי תיקון טוב. בקשו דוח ממכון בדיקה והורידו מהמחיר בהתאם.",
-        "מחיר המחירון של היבואן לא כולל אגרת רישוי ראשונה, ורכב חדש מאבד מערכו כבר בחודשים הראשונים."
+        "רכב שעבר תאונה שווה פחות, גם אם תיקנו אותו טוב. קחו אותו למכון בדיקה, והשתמשו בממצאים כדי להוריד במחיר.",
+        "המחיר כחדש לא כולל אגרת רישוי. רכב חדש יורד בערך כבר בחודשים הראשונים."
     ]
 
     private var negotiationTips: some View {
-        DisclosureGroup("טיפים למשא ומתן") {
+        DisclosureGroup("טיפים למיקוח") {
             VStack(alignment: .leading, spacing: Theme.Spacing.s) {
                 ForEach(Self.tips, id: \.self) { tip in
                     Text(verbatim: tip)
@@ -202,10 +202,10 @@ struct PriceView: View {
             } label: {
                 HStack(spacing: 4) {
                     Image(systemName: "square.and.pencil")
-                    Text(displayedValue == nil ? "הזנת שווי מהמחירון" : "עריכת השווי")
+                    Text(displayedValue == nil ? "יש לכם מחיר מהמחירון?" : "שינוי המחיר")
                 }
             }
-            .accessibilityLabel("עריכת שווי הרכב")
+            .accessibilityLabel("שינוי מחיר הרכב")
 
             if manualValue != nil {
                 Button {
@@ -213,10 +213,10 @@ struct PriceView: View {
                 } label: {
                     HStack(spacing: 4) {
                         Image(systemName: "arrow.counterclockwise")
-                        Text("חזרה לאומדן")
+                        Text("חזרה להערכה שלנו")
                     }
                 }
-                .accessibilityLabel("איפוס לאומדן האוטומטי")
+                .accessibilityLabel("חזרה להערכה שלנו")
             }
 
             Spacer(minLength: 0)
@@ -260,7 +260,7 @@ struct PriceView: View {
         Link(destination: Self.leviYitzhakAppURL) {
             HStack(spacing: Theme.Spacing.s) {
                 Image(systemName: "arrow.up.forward.app")
-                Text("בדיקת שווי מדויק במחירון לוי יצחק")
+                Text("לבדיקה במחירון לוי יצחק")
             }
             .font(Theme.Typography.captionBold)
             .foregroundStyle(Theme.Colors.primary)

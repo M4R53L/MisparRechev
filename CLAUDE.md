@@ -70,4 +70,5 @@ Flow: `MisparRechevApp` (@main) → `RootView` (a `NavigationStack`: `SearchView
 ## Conventions
 
 - UI text is Hebrew (inline literals; `Resources/he.lproj/` holds `Localizable.strings` + `InfoPlist.strings`, development language `he`). Build `Text` from a plain `String` or `Text(verbatim:)` when concatenating Hebrew with dates/numbers: an interpolated `LocalizedStringKey` isolates each argument and scrambles RTL word order. No em dashes or middle-dot separators in visible copy; RTL is forced via `INFOPLIST_KEY_UIForceRTL` in `project.yml`.
+- Copy is everyday Israeli Hebrew (approved by the owner, December 2026): plural address ("הקלידו", never "הזן" / "נא" / "יש ל"), "מספר רכב" not "מספר רישוי", a טסט "נגמר" rather than "פג", "מחיר כחדש" for the list price ("מחירון" means Levi Yitzhak to a used-car buyer), "דרגת זיהום", "הערכה" not "אומדן". UI tests find controls by these labels, so change both together.
 - `Nemotron.md` and `MEMORY.md` at the repo root are context files maintained by another AI assistant — don't treat them as authoritative project docs (README.md is), and don't edit them unless asked.

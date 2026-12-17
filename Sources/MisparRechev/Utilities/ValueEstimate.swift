@@ -84,10 +84,10 @@ struct ValueEstimate: Equatable {
         let change = (Double(now) / Double(then) - 1) * 100
         if change < 0 {
             let percent = max(-25, Int(change.rounded()))
-            return percent < 0 ? Adjustment(label: "הדגם נמכר היום כחדש בפחות", percent: percent) : nil
+            return percent < 0 ? Adjustment(label: "הדגם החדש נמכר היום בפחות", percent: percent) : nil
         }
         let percent = min(10, Int((change / 2).rounded()))
-        return percent > 0 ? Adjustment(label: "הדגם נמכר היום כחדש ביותר", percent: percent) : nil
+        return percent > 0 ? Adjustment(label: "הדגם החדש עולה היום יותר", percent: percent) : nil
     }
 
     /// Makes that clearly hold or lose value faster than their powertrain's
@@ -98,12 +98,12 @@ struct ValueEstimate: Equatable {
         let electric = PriceEstimator.powertrain(vehicle: result.vehicle, spec: result.spec) == .electric
         if ["toyota", "suzuki"].contains(slug), !electric {
             let percent = min(5, Int(ageYears.rounded()))
-            return percent > 0 ? Adjustment(label: "ביקוש גבוה למותג ביד שנייה", percent: percent) : nil
+            return percent > 0 ? Adjustment(label: "מותג מבוקש ביד שנייה", percent: percent) : nil
         }
         if ["ds", "dongfeng"].contains(slug)
             || (electric && ["peugeot", "citroen", "opel"].contains(slug)) {
             let percent = min(12, Int((ageYears * 3).rounded()))
-            return percent > 0 ? Adjustment(label: "ביקוש נמוך למותג ביד שנייה", percent: -percent) : nil
+            return percent > 0 ? Adjustment(label: "מותג פחות מבוקש ביד שנייה", percent: -percent) : nil
         }
         return nil
     }
@@ -119,11 +119,11 @@ struct ValueEstimate: Equatable {
         let km = Double(perYear)
         if km > upper {
             let percent = min(15, Int(((km - upper) / upper * 100 / 5).rounded()))
-            return percent > 0 ? Adjustment(label: "קילומטראז׳ גבוה מהרגיל", percent: -percent) : nil
+            return percent > 0 ? Adjustment(label: "יותר קילומטרים מהרגיל", percent: -percent) : nil
         }
         if km < lower {
             let percent = min(8, Int(((lower - km) / lower * 100 / 7).rounded()))
-            return percent > 0 ? Adjustment(label: "קילומטראז׳ נמוך מהרגיל", percent: percent) : nil
+            return percent > 0 ? Adjustment(label: "פחות קילומטרים מהרגיל", percent: percent) : nil
         }
         return nil
     }
@@ -136,7 +136,7 @@ struct ValueEstimate: Equatable {
         guard !owners.isEmpty else { return nil }
         let extra = owners.count - BuyingVerdict.usualOwnerCount(ageYears: ageYears)
         if extra > 0 {
-            return Adjustment(label: "מספר ידיים גבוה לגיל הרכב", percent: -min(12, extra * 3))
+            return Adjustment(label: "הרבה ידיים לגיל הרכב", percent: -min(12, extra * 3))
         }
         let complete = (BuyingVerdict.firstRegistrationYear(result) ?? 0) >= 2017
         if owners.count == 1, complete, ageYears >= 4, owners.first?.ownerType == "פרטי" {
@@ -152,9 +152,9 @@ struct ValueEstimate: Equatable {
         func any(_ words: String...) -> Bool {
             types.contains { type in words.contains { type.contains($0) } }
         }
-        if any("מונית") { return Adjustment(label: "שימש כמונית", percent: -30) }
+        if any("מונית") { return Adjustment(label: "היה מונית", percent: -30) }
         if types.contains(where: BuyingVerdict.isDrivingSchool) {
-            return Adjustment(label: "שימש ללימוד נהיגה", percent: -20)
+            return Adjustment(label: "היה רכב של בית ספר לנהיגה", percent: -20)
         }
         if any("השכרה") { return Adjustment(label: "היה רכב השכרה", percent: -8) }
         if any("ליסינג", "החכר", "חברה", "ממשלתי") {

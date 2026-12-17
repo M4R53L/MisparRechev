@@ -26,7 +26,7 @@ final class BuyingVerdictTests: XCTestCase {
         let verdict = BuyingVerdict.assess(try mx5(), now: now)
         XCTAssertEqual(verdict.worst, .good)
         XCTAssertNil(verdict.shortSummary)
-        XCTAssertEqual(verdict.headline, "לא נמצאו סימני אזהרה במאגר")
+        XCTAssertEqual(verdict.headline, "לא מצאנו נורות אדומות במאגר")
         XCTAssertTrue(verdict.goods.contains { $0.title == "אין ריקולים פתוחים" })
         XCTAssertTrue(verdict.goods.contains { $0.title == "הטסט בתוקף" })
     }
@@ -35,7 +35,7 @@ final class BuyingVerdictTests: XCTestCase {
         let recall = try XCTUnwrap(records(RecallRecord.self, "recall_5569379").first)
         let verdict = BuyingVerdict.assess(try mx5(recalls: [recall]), now: now)
         XCTAssertEqual(verdict.worst, .warning)
-        XCTAssertEqual(verdict.findings.first?.title, "ריקול פתוח שלא בוצע")
+        XCTAssertEqual(verdict.findings.first?.title, "יש ריקול שלא טופל")
         XCTAssertEqual(verdict.shortSummary, "אזהרה אחת")
     }
 
@@ -43,18 +43,18 @@ final class BuyingVerdictTests: XCTestCase {
         let result = try mx5()
         let afterExpiry = try XCTUnwrap(PlateDates.parse("2027-06-10"))
         XCTAssertTrue(BuyingVerdict.assess(result, now: afterExpiry).warnings
-            .contains { $0.title == "הטסט פג תוקף" })
+            .contains { $0.title == "אין טסט בתוקף" })
         let monthBefore = try XCTUnwrap(PlateDates.parse("2027-04-24"))
         XCTAssertTrue(BuyingVerdict.assess(result, now: monthBefore).attentions
-            .contains { $0.title.hasPrefix("הטסט יפוג בעוד") })
+            .contains { $0.title.hasPrefix("הטסט נגמר בעוד") })
     }
 
     func testReportedChangesFromHistoryFixture() throws {
         // The history fixture reports a structural change and a tyre change.
         let history = try XCTUnwrap(records(VehicleHistory.self, "history_5970065").first)
         let verdict = BuyingVerdict.assess(try mx5(mileage: history), now: now)
-        XCTAssertTrue(verdict.warnings.contains { $0.title == "דווח שינוי מבנה" })
-        XCTAssertTrue(verdict.attentions.contains { $0.title == "דווח שינוי במידת הצמיגים" })
+        XCTAssertTrue(verdict.warnings.contains { $0.title == "נרשם שינוי במבנה הרכב" })
+        XCTAssertTrue(verdict.attentions.contains { $0.title == "נרשם שינוי במידת הצמיגים" })
     }
 
     func testMileagePerYearUsesFirstRegistrationToLastTest() throws {
@@ -67,7 +67,7 @@ final class BuyingVerdictTests: XCTestCase {
         let perYear = try XCTUnwrap(BuyingVerdict.kmPerYear(result, now: now))
         XCTAssertEqual(Double(perYear), 30_000, accuracy: 300)
         XCTAssertTrue(BuyingVerdict.assess(result, now: now).attentions
-            .contains { $0.title == "קילומטראז׳ גבוה לגיל הרכב" })
+            .contains { $0.title == "הרבה קילומטרים לגיל הרכב" })
     }
 
     func testFleetOwnershipAndManyOwners() throws {
@@ -77,7 +77,7 @@ final class BuyingVerdictTests: XCTestCase {
         let verdict = BuyingVerdict.assess(
             try mx5(ownership: [record(201701, "ליסינג"), record(202001, "סוחר"),
                                 record(202002, "פרטי"), record(202301, "פרטי")]), now: now)
-        XCTAssertTrue(verdict.attentions.contains { $0.title == "הרכב היה בבעלות ליסינג" })
+        XCTAssertTrue(verdict.attentions.contains { $0.title == "הרכב היה רשום כליסינג" })
         // 4 records but the dealer is not a hand → 3 owners, shown green.
         XCTAssertFalse(verdict.attentions.contains { $0.title.hasSuffix("ידיים מאז 2017") })
         XCTAssertTrue(verdict.goods.contains { $0.title == "3 ידיים מאז 2017" })
@@ -90,7 +90,7 @@ final class BuyingVerdictTests: XCTestCase {
         let dealerOnly = BuyingVerdict.assess(
             try mx5(ownership: [record(201701, "פרטי"), record(202001, "סוחר"),
                                 record(202002, "פרטי")]), now: now)
-        XCTAssertFalse(dealerOnly.attentions.contains { $0.title.hasPrefix("הרכב היה בבעלות") })
+        XCTAssertFalse(dealerOnly.attentions.contains { $0.title.hasPrefix("הרכב היה רשום כ") })
     }
 
     func testOwnerCountGetsItsOwnRowEvenWhenGood() throws {
@@ -132,14 +132,14 @@ final class BuyingVerdictTests: XCTestCase {
                                      gapam_ind: 0, shnui_zeva_ind: 0, shinui_zmig_ind: 0,
                                      rishum_rishon_dt: nil, mkoriut_nm: nil)
         let privateCar = BuyingVerdict.assess(try mx5(mileage: history), now: now)
-        XCTAssertTrue(privateCar.attentions.contains { $0.title == "קילומטראז׳ גבוה לגיל הרכב" })
+        XCTAssertTrue(privateCar.attentions.contains { $0.title == "הרבה קילומטרים לגיל הרכב" })
         let leased = BuyingVerdict.assess(
             try mx5(mileage: history,
                     ownership: [OwnershipRecord(mispar_rechev: 5970065, baalut_dt: 201701,
                                                 baalut: "ליסינג")]), now: now)
         // Not flagged, but 8% over the range top: worded like the estimate.
-        XCTAssertTrue(leased.goods.contains { $0.title == "קילומטראז׳ מעט גבוה מהרגיל" })
-        XCTAssertFalse(leased.attentions.contains { $0.title == "קילומטראז׳ גבוה לגיל הרכב" })
+        XCTAssertTrue(leased.goods.contains { $0.title == "קצת יותר קילומטרים מהרגיל" })
+        XCTAssertFalse(leased.attentions.contains { $0.title == "הרבה קילומטרים לגיל הרכב" })
     }
 
     func testExpectedMileageIsWeightedByFleetTime() throws {

@@ -104,7 +104,7 @@ struct PDFReportView: View {
         warningBox(
             title: "ירד מהכביש (ביטול סופי)",
             lines: ["תאריך ביטול: \(PlateDates.displayDate(vehicle.bitul_dt) ?? vehicle.bitul_dt ?? "לא ידוע")",
-                    "הנתונים בדוח הם הרשומה האחרונה שנשמרה במאגר"]
+                    "אלה הפרטים האחרונים שנשמרו על הרכב במאגר"]
         )
     }
 
@@ -118,7 +118,7 @@ struct PDFReportView: View {
                     .joined(separator: ": ")
                 let opened = PlateDates.displayDate(recall.TAARICH_PTICHA)
                     .map { " (נפתח ב־\($0))" } ?? ""
-                return "\(what.isEmpty ? "פרטים אצל היבואן" : what)\(opened)"
+                return "\(what.isEmpty ? "את הפרטים תקבלו אצל היבואן" : what)\(opened)"
             }
         )
     }
@@ -166,10 +166,10 @@ struct PDFReportView: View {
                     .font(.system(size: 22, weight: .semibold))
                     .foregroundStyle(color)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(verbatim: status == .expired ? "הטסט פג תוקף"
-                         : status == .expiringSoon ? "הטסט עומד לפוג" : "הטסט בתוקף")
+                    Text(verbatim: status == .expired ? "אין טסט בתוקף"
+                         : status == .expiringSoon ? "הטסט נגמר בקרוב" : "הטסט בתוקף")
                         .font(.system(size: 14, weight: .bold))
-                    Text(verbatim: (status == .expired ? "פג ב־" : "עד ")
+                    Text(verbatim: (status == .expired ? "נגמר ב־" : "עד ")
                          + (PlateDates.displayDate(raw) ?? raw))
                         .font(.system(size: 10.5))
                         .foregroundStyle(Self.muted)
@@ -179,7 +179,7 @@ struct PDFReportView: View {
                     Text(verbatim: String(abs(days)))
                         .font(.system(size: 20, weight: .bold, design: .rounded).monospacedDigit())
                         .foregroundStyle(color)
-                    Text(verbatim: days >= 0 ? "ימים נותרו ביום הפקת הדוח" : "ימים באיחור ביום הפקת הדוח")
+                    Text(verbatim: days >= 0 ? "ימים נשארו ביום שהדוח הופק" : "ימים בלי טסט ביום שהדוח הופק")
                         .font(.system(size: 10.5))
                         .foregroundStyle(Self.muted)
                 }
@@ -333,18 +333,18 @@ struct PDFReportView: View {
 
         return [
             group("רישוי ובדיקות", "doc.text.fill", [
-                ("תוקף טסט", vehicle.tokef_dt.flatMap { PlateDates.displayDate($0) ?? $0 }),
-                ("תוקף רישיון", vehicle.tokef_rishuy.flatMap { PlateDates.displayDate($0) ?? $0 }),
-                ("מבחן אחרון", vehicle.mivchan_acharon_dt.flatMap { PlateDates.displayDate($0) ?? $0 }),
-                ("מועד עלייה לכביש", vehicle.moed_aliya_lakvish.flatMap { PlateDates.displayDate($0) ?? $0 }),
+                ("טסט עד", vehicle.tokef_dt.flatMap { PlateDates.displayDate($0) ?? $0 }),
+                ("רישיון רכב עד", vehicle.tokef_rishuy.flatMap { PlateDates.displayDate($0) ?? $0 }),
+                ("טסט אחרון", vehicle.mivchan_acharon_dt.flatMap { PlateDates.displayDate($0) ?? $0 }),
+                ("עלייה לכביש", vehicle.moed_aliya_lakvish.flatMap { PlateDates.displayDate($0) ?? $0 }),
                 ("סוג בעלות", vehicle.ownershipType),
-                ("תו חניה לנכה", result.disabledPermit.map { permit in
+                ("תו נכה", result.disabledPermit.map { permit in
                     PlateDates.displayDate(permit.issuedOnString).map { "יש, מ־\($0)" } ?? "יש"
                 })
             ]),
             group("היסטוריה ובעלות", "clock.arrow.circlepath", ownershipRows + [
                 ("קילומטראז׳ בטסט אחרון", result.mileage?.mileageKm),
-                ("מקור בעלות", result.mileage?.ownershipSource),
+                ("מקוריות", result.mileage?.ownershipSource),
                 ("שינויים שדווחו", (result.mileage?.changeLabels.isEmpty == false)
                     ? result.mileage?.changeLabels.joined(separator: ", ") : nil)
             ], stacked: ["שינויים שדווחו"]),
@@ -382,7 +382,7 @@ struct PDFReportView: View {
             ]),
             group("סביבה", "leaf.fill", [
                 ("פליטת CO2", spec?.co2Display.map { "\($0) גרם/ק״מ" }),
-                ("קבוצת זיהום", vehicle.kvutzat_zihum.map { "\($0) מתוך 15" })
+                ("דרגת זיהום", vehicle.kvutzat_zihum.map { "\($0) מתוך 15" })
             ]),
             group("בטיחות ומערכות סיוע", "shield.lefthalf.filled", [
                 ("רמת אבזור בטיחותי", level.map { "\($0) מתוך 8" }),
@@ -405,18 +405,18 @@ struct PDFReportView: View {
             ?? estimate.map { PriceEstimator.formattedRange($0.range) }
         let listPrice = result.prices.count == 1 ? result.prices.first?.mehir : nil
         var rows: [(String, String?)] = [
-            ("מחיר מחירון כחדש", listPrice.flatMap { $0 > 0 ? PriceEstimator.formatted($0) : nil }),
-            (manualValue == nil ? "שווי מוערך כיום" : "שווי מעודכן (הוזן ידנית)",
+            ("מחיר כחדש", listPrice.flatMap { $0 > 0 ? PriceEstimator.formatted($0) : nil }),
+            (manualValue == nil ? "שווי מוערך היום" : "המחיר שהכנסתם",
              value)
         ]
         for adjustment in estimate?.adjustments ?? [] {
             rows.append((adjustment.label, adjustment.percentText))
         }
         rows.append(("יבואן", result.prices.count == 1 ? result.prices.first?.importer : nil))
-        return group("מחירון", "shekelsign.circle.fill", rows, note: value == nil ? nil
+        return group("מחיר", "shekelsign.circle.fill", rows, note: value == nil ? nil
             : manualValue == nil
-                ? "אומדן בלבד לפי גיל, סוג הנעה, קילומטראז׳ והיסטוריה. אינו תחליף למחירון מקצועי."
-                : "הוזן ידנית על־פי מחירון חיצוני.")
+                ? "הערכה בלבד, לפי גיל, סוג מנוע, קילומטראז׳ והיסטוריה. למחיר מדויק בדקו במחירון."
+                : "המחיר הוכנס ידנית לפי מחירון.")
     }
 
     /// Splits the groups into two columns of similar height, keeping their
@@ -498,7 +498,7 @@ struct PDFReportView: View {
     // MARK: - Footer
 
     private var footer: some View {
-        Text(verbatim: "מקור הנתונים: מאגרי משרד התחבורה באתר data.gov.il. הדוח משקף את המידע ביום הפקתו.")
+        Text(verbatim: "המידע הגיע ממאגרי משרד התחבורה באתר data.gov.il, ונכון ליום שהדוח הופק.")
             .font(.system(size: 9))
             .foregroundStyle(Self.muted)
             .padding(.top, 4)

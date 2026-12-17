@@ -54,7 +54,7 @@ struct StatusBadge: View {
     private var statusLabel: String {
         switch status {
         case .valid:        return "בתוקף"
-        case .expiringSoon: return "עומד לפוג"
+        case .expiringSoon: return "נגמר בקרוב"
         case .expired:      return "פג תוקף"
         case .unknown:      return "לא ידוע"
         }

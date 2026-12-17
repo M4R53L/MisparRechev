@@ -12,22 +12,22 @@ enum VehicleError: LocalizedError, Equatable {
     var errorDescription: String? {
         switch self {
         case .invalidPlate:
-            return "מספר רישוי לא תקין. יש להזין 6–8 ספרות."
+            return "במספר רכב יש 6 עד 8 ספרות. בדקו את המספר ונסו שוב."
         case .notFound:
-            return "לא נמצא רכב עם מספר הרישוי שהוזן: לא במאגרי הרכב הפעיל (פרטי, מסחרי, ציבורי, אופנועים, יבוא אישי) ולא במאגר כלי הרכב שירדו מהכביש. ייתכן שהמספר שגוי."
+            return "חיפשנו רכב פרטי, מסחרי, ציבורי, אופנוע, יבוא אישי וגם רכבים שירדו מהכביש, ולא מצאנו את המספר הזה. בדקו שלא התבלבלתם בספרה."
         case .network(let urlError):
             switch urlError.code {
             case .notConnectedToInternet, .networkConnectionLost:
-                return "אין חיבור לאינטרנט. נא לבדוק את הרשת ולנסות שוב."
+                return "אין אינטרנט. בדקו את החיבור ונסו שוב."
             case .timedOut:
-                return "החיבור לשרת ארך זמן רב. נא לנסות שוב."
+                return "זה לוקח יותר מדי זמן. נסו שוב."
             default:
-                return "שגיאת רשת. נא לנסות שוב מאוחר יותר."
+                return "יש בעיה בחיבור. נסו שוב עוד כמה דקות."
             }
         case .decoding:
-            return "התקבלו נתונים בפורמט לא צפוי. נא לנסות שוב."
+            return "המידע ממשרד התחבורה הגיע משובש. נסו שוב."
         case .server:
-            return "שירות הנתונים אינו זמין כעת. נא לנסות שוב מאוחר יותר."
+            return "המאגר של משרד התחבורה לא זמין כרגע. נסו שוב עוד כמה דקות."
         }
     }
 

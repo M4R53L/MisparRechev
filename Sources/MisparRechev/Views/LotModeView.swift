@@ -44,7 +44,7 @@ struct LotModeView: View {
                 list
             }
             .background(Theme.Colors.background.ignoresSafeArea())
-            .navigationTitle("מצב מגרש")
+            .navigationTitle("סריקה במגרש")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -56,9 +56,9 @@ struct LotModeView: View {
                 }
             }
             .safeAreaInset(edge: .bottom) { compareBar }
-            .confirmationDialog("לנקות את רשימת המגרש?", isPresented: $isConfirmingClear,
+            .confirmationDialog("למחוק את כל הרשימה?", isPresented: $isConfirmingClear,
                                 titleVisibility: .visible) {
-                Button("ניקוי הרשימה", role: .destructive) {
+                Button("מחיקת הרשימה", role: .destructive) {
                     viewModel.clearLot()
                     rows = [:]
                     selection = []
@@ -92,7 +92,7 @@ struct LotModeView: View {
         )
         .overlay { PlateViewfinderOverlay() }
         .overlay(alignment: .bottom) {
-            Text(verbatim: notice ?? "כוונו אל לוחית. כל רכב שנקלט מתווסף לרשימה.")
+            Text(verbatim: notice ?? "כוונו ללוחית. כל רכב שסרקתם נכנס לרשימה.")
                 .font(Theme.Typography.captionBold)
                 .foregroundStyle(.white)
                 .padding(.horizontal, Theme.Spacing.m)
@@ -111,7 +111,7 @@ struct LotModeView: View {
         List {
             Section {
                 HStack(spacing: Theme.Spacing.m) {
-                    TextField("הוספת מספר רישוי ידנית", text: $manualPlate)
+                    TextField("או הקלידו מספר רכב", text: $manualPlate)
                         .keyboardType(.numberPad)
                         .onChange(of: manualPlate) { _, value in
                             let digits = String(value.filter(\.isNumber).prefix(8))
@@ -131,11 +131,11 @@ struct LotModeView: View {
             if viewModel.lot.entries.isEmpty {
                 Section {
                     VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-                        Text("הרשימה ריקה")
+                        Text("עוד אין רכבים ברשימה")
                             .font(Theme.Typography.headline)
                         Text(canScan
-                             ? "סרקו לוחית או הקלידו מספר. כל רכב יופיע כאן עם סיכום, ואפשר לבחור שניים להשוואה."
-                             : "הקלידו מספר רישוי. כל רכב יופיע כאן עם סיכום, ואפשר לבחור שניים להשוואה.")
+                             ? "סרקו לוחית או הקלידו מספר. כל רכב ייכנס לכאן עם סיכום קצר, ותוכלו להשוות בין שניים."
+                             : "הקלידו מספר רכב. כל רכב ייכנס לכאן עם סיכום קצר, ותוכלו להשוות בין שניים.")
                             .font(Theme.Typography.body)
                             .foregroundStyle(Theme.Colors.textSecondary)
                     }
@@ -154,7 +154,7 @@ struct LotModeView: View {
                 } header: {
                     Text("\(viewModel.lot.entries.count) רכבים ברשימה")
                 } footer: {
-                    Text("הקשה על רכב פותחת את הדוח המלא. סמנו שני רכבים כדי להשוות.")
+                    Text("לחצו על רכב לדוח המלא. סמנו שניים כדי להשוות.")
                 }
             }
         }
@@ -229,7 +229,7 @@ struct LotModeView: View {
         let verdict = BuyingVerdict.assess(result)
         let year = result.vehicle.year
         let value = ValueEstimate.estimate(result).map { PriceEstimator.formattedRange($0.range) }
-        let text = [year, value, verdict.shortSummary ?? "בלי סימני אזהרה"].compactMap { $0 }
+        let text = [year, value, verdict.shortSummary ?? "בלי נורות אדומות"].compactMap { $0 }
             .joined(separator: ", ")
         return HStack(spacing: 4) {
             Image(systemName: verdict.worst.systemImage)
@@ -269,10 +269,10 @@ struct LotModeView: View {
 
     private func add(_ plate: Int) {
         if viewModel.addToLot(plate: plate) {
-            show("נוסף \(PlateFormat.dashed(plate))")
+            show("\(PlateFormat.dashed(plate)) נכנס לרשימה")
             load(plate)
         } else {
-            show("\(PlateFormat.dashed(plate)) כבר ברשימה")
+            show("\(PlateFormat.dashed(plate)) כבר נמצא ברשימה")
         }
     }
 
@@ -319,9 +319,9 @@ struct LotModeView: View {
 
     private func failureText(_ error: VehicleError) -> String {
         switch error {
-        case .notFound:     return "לא נמצא במאגר"
-        case .network:      return "אין חיבור לרשת"
-        default:            return "לא ניתן לטעון"
+        case .notFound:     return "לא מצאנו במאגר"
+        case .network:      return "אין אינטרנט"
+        default:            return "לא הצלחנו לטעון"
         }
     }
 }

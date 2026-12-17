@@ -7,10 +7,10 @@
 
 /* App */
 "app.name" = "מספר רכב";
-"app.subtitle" = "בדיקת פרטי רכב לפי מספר רישוי ממאגרי משרד התחבורה";
+"app.subtitle" = "בדיקת פרטי רכב לפי מספר רכב ממאגרי משרד התחבורה";
 
 /* Search */
-"search.plateLabel" = "מספר רישוי";
+"search.plateLabel" = "מספר רכב";
 "search.button" = "חיפוש";
 "search.recentTitle" = "חיפושים אחרונים";
 "search.clearHistory" = "נקה היסטוריה";
@@ -18,7 +18,7 @@
 
 /* Loading */
 "loading.title" = "מחפש רכב…";
-"loading.subtitle" = "מושך נתונים ממאגרי משרד התחבורה";
+"loading.subtitle" = "בודקים במשרד התחבורה";
 
 /* Result sections */
 "section.basic" = "פרטים בסיסיים";
@@ -35,11 +35,11 @@
 "field.engineVolume" = "נפח מנוע";
 "field.totalWeight" = "משקל כולל";
 "field.ownWeight" = "משקל עצמי";
-"field.pollution" = "קבוצת זיהום";
-"field.testValidity" = "תוקף טסט";
-"field.licenseValidity" = "תוקף רישיון";
-"field.onRoadSince" = "מועד עלייה לכביש";
-"field.lastTest" = "מבחן אחרון";
+"field.pollution" = "דרגת זיהום";
+"field.testValidity" = "טסט עד";
+"field.licenseValidity" = "רישיון רכב עד";
+"field.onRoadSince" = "עלייה לכביש";
+"field.lastTest" = "טסט אחרון";
 "field.ownership" = "סוג בעלות";
 "field.ownerCount" = "מספר בעלים";
 "field.mileage" = "קילומטראז׳";
@@ -47,17 +47,17 @@
 
 /* Status */
 "status.valid" = "בתוקף";
-"status.expiringSoon" = "עומד לפוג";
+"status.expiringSoon" = "נגמר בקרוב";
 "status.expired" = "פג תוקף";
 "status.unknown" = "לא ידוע";
 
 /* Errors */
-"error.notFound.headline" = "הרכב לא נמצא";
-"error.network.headline" = "אין חיבור לרשת";
-"error.invalidPlate.headline" = "מספר רישוי לא תקין";
-"error.server.headline" = "תקלה זמנית בשירות";
-"error.decoding.headline" = "שגיאת נתונים";
-"error.retry" = "נסה שוב";
+"error.notFound.headline" = "לא מצאנו את הרכב";
+"error.network.headline" = "אין אינטרנט";
+"error.invalidPlate.headline" = "משהו לא נכון במספר";
+"error.server.headline" = "המאגר לא זמין כרגע";
+"error.decoding.headline" = "משהו השתבש";
+"error.retry" = "לנסות שוב";
 "error.newSearch" = "חיפוש חדש";
 
 /* Units */
@@ -67,7 +67,7 @@
 
 /* Misc */
 "action.share" = "שיתוף";
-"mileage.notReported" = "קילומטראז׳ לא מדווח";
+"mileage.notReported" = "לא נרשם קילומטראז׳";
 "changes.reported" = "שינויים שדווחו";
 "change.structural" = "שינוי מבנה";
 "change.body" = "נזק גוף";

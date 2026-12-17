@@ -28,7 +28,7 @@ struct LoadingView: View {
             Text("מחפש רכב…")
                 .font(Theme.Typography.headline)
                 .foregroundStyle(Theme.Colors.textPrimary)
-            Text("מושך נתונים ממאגרי משרד התחבורה")
+            Text("בודקים במשרד התחבורה")
                 .font(Theme.Typography.caption)
                 .foregroundStyle(Theme.Colors.textSecondary)
         }

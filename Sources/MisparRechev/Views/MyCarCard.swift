@@ -36,7 +36,7 @@ struct MyCarCard: View {
                 }
 
                 HStack {
-                    Text("תוקף טסט")
+                    Text("טסט עד")
                         .font(Theme.Typography.caption)
                         .foregroundStyle(Theme.Colors.textSecondary)
                     Spacer(minLength: Theme.Spacing.s)

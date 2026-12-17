@@ -4,7 +4,7 @@ import AppIntents
 /// app and runs a plate lookup on the live view model.
 struct LookupPlateIntent: AppIntent {
     static let title: LocalizedStringResource = "בדיקת רכב"
-    static let description = IntentDescription("בדיקת פרטי רכב לפי מספר רישוי")
+    static let description = IntentDescription("בדיקת פרטי רכב לפי מספר רכב")
     static let openAppWhenRun = true
 
     @Parameter(title: "מספר רכב")

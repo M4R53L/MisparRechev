@@ -29,20 +29,20 @@ enum CompareMetrics {
             rows.append(make("טווח חשמלי (ק״מ)") { $0.electricRangeText })
         }
         rows.append(make("קילומטראז׳") { $0.mileage?.mileageKm })
-        rows.append(make("ידיים (ללא סוחר)") { $0.ownership.isEmpty ? nil : String($0.ownership.ownerCount) })
+        rows.append(make("ידיים (בלי סוחרים)") { $0.ownership.isEmpty ? nil : String($0.ownership.ownerCount) })
         rows.append(make("ריקולים פתוחים") { String($0.recalls.count) })
         rows.append(make("רמת אבזור בטיחותי") { result in
             (result.vehicle.ramat_eivzur_betihuty ?? result.spec?.safetyEquipmentLevel)
                 .map { "\($0) / 8" }
         })
-        rows.append(make("קבוצת זיהום") { $0.vehicle.kvutzat_zihum.map { "\($0) / 15" } })
+        rows.append(make("דרגת זיהום") { $0.vehicle.kvutzat_zihum.map { "\($0) / 15" } })
         rows.append(make("כריות אוויר") { $0.spec?.airbagCount.map(String.init) })
         rows.append(make("פליטת CO2") { $0.spec?.co2Display })
         rows.append(make("צריכת דלק (ק״מ לליטר)") { result in
             FuelConsumption.estimate(vehicle: result.vehicle, spec: result.spec)
                 .map { FuelConsumption.kmPerLitre($0.combined) }
         })
-        rows.append(make("סיכום לקונה") { BuyingVerdict.assess($0).shortSummary ?? "בלי סימני אזהרה" })
+        rows.append(make("סיכום לקונה") { BuyingVerdict.assess($0).shortSummary ?? "בלי נורות אדומות" })
         rows.append(make("שווי מוערך (₪)") { result in
             // The unit sits in the label: the narrow column has no room for it.
             ValueEstimate.estimate(result).map {
@@ -90,7 +90,7 @@ struct CompareView: View {
                 header
                 comparisonCard
 
-                Text("ההשוואה מבוססת על נתוני משרד התחבורה והערכות מקורבות בלבד")
+                Text("הנתונים ממשרד התחבורה. המחירים הם הערכה בלבד.")
                     .font(Theme.Typography.caption)
                     .foregroundStyle(Theme.Colors.textTertiary)
                     .frame(maxWidth: .infinity, alignment: .center)
@@ -142,10 +142,10 @@ struct CompareView: View {
                     .lineLimit(2)
             case .failed:
                 VStack(spacing: Theme.Spacing.xs) {
-                    Text("לא ניתן לטעון")
+                    Text("לא הצלחנו לטעון")
                         .font(Theme.Typography.caption)
                         .foregroundStyle(Theme.Colors.danger)
-                    Button("נסה שוב") {
+                    Button("לנסות שוב") {
                         retry(side)
                     }
                     .font(Theme.Typography.captionBold)
@@ -273,13 +273,13 @@ struct CompareFromResultSheet: View {
     private var picker: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.Spacing.l) {
-                Text("בחרו רכב להשוואה")
+                Text("עם איזה רכב להשוות?")
                     .font(Theme.Typography.title)
                     .foregroundStyle(Theme.Colors.textPrimary)
                     .frame(maxWidth: .infinity, alignment: .center)
 
                 if candidates.isEmpty {
-                    Text("חפשו רכב נוסף כדי להשוות אליו")
+                    Text("חפשו עוד רכב כדי להשוות ביניהם")
                         .font(Theme.Typography.body)
                         .foregroundStyle(Theme.Colors.textSecondary)
                         .frame(maxWidth: .infinity, alignment: .center)

@@ -14,8 +14,8 @@ struct OwnershipHistoryView: View {
         let handsText = hands == 1 ? "יד אחת" : "\(hands) ידיים"
         let dealers = ownership.count - hands
         guard dealers > 0 else { return "היסטוריית בעלות, \(handsText)" }
-        let dealerText = dealers == 1 ? "תקופה אחת אצל סוחר" : "\(dealers) תקופות אצל סוחר"
-        return "היסטוריית בעלות, \(handsText) (ועוד \(dealerText))"
+        let dealerText = dealers == 1 ? "פעם אחת דרך סוחר" : "\(dealers) פעמים דרך סוחר"
+        return "היסטוריית בעלות, \(handsText) (ועבר \(dealerText))"
     }
 
     var body: some View {

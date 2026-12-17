@@ -81,7 +81,7 @@ struct OnboardingView: View {
             OnboardingProgressBar(progress: Double(step.rawValue + 1) / Double(Step.allCases.count))
                 .accessibilityLabel("שלב \(step.rawValue + 1) מתוך \(Step.allCases.count)")
 
-            Button("דילוג") { onFinish(nil) }
+            Button("דלגו") { onFinish(nil) }
                 .font(Theme.Typography.bodyBold)
                 .foregroundStyle(Theme.Colors.textSecondary)
                 .frame(minWidth: 44, minHeight: 44)
@@ -95,23 +95,23 @@ struct OnboardingView: View {
         switch step {
         case .welcome:
             OnboardingPage(
-                title: "כל רכב בישראל, לפי המספר שלו",
-                message: "מקלידים מספר רישוי ומקבלים את המידע הרשמי של משרד התחבורה. בלי הרשמה ובלי פרסומות."
+                title: "בודקים רכב לפי המספר",
+                message: "מקלידים מספר רכב ורואים מה רשום עליו במשרד התחבורה. בלי הרשמה ובלי פרסומות."
             ) { RollingPlate() }
         case .report:
             OnboardingPage(
-                title: "מה תדעו על הרכב",
-                message: "כל מה שכדאי לבדוק לפני שקונים רכב יד שנייה, במסך אחד."
+                title: "מה תגלו על הרכב",
+                message: "טסט, ידיים, קילומטראז׳, ריקולים ומחיר. כל מה שכדאי לדעת לפני שקונים יד שנייה."
             ) { HighlightsReveal() }
         case .scan:
             OnboardingPage(
-                title: "אפשר גם לסרוק",
-                message: "מכוונים את המצלמה אל הלוחית והמספר מזוהה מעצמו. התמונה לא נשמרת ולא נשלחת לשום מקום."
+                title: "לא רוצים להקליד? תסרקו",
+                message: "מכוונים את המצלמה ללוחית והמספר נקלט לבד. התמונה לא נשמרת ולא נשלחת לשום מקום."
             ) { ScanIllustration() }
         case .myCar:
             OnboardingPage(
-                title: "הרכב שלכם תמיד במעקב",
-                message: "מסמנים את הרכב בכוכב ומקבלים תזכורת לפני שהטסט פג, והתראה אם נפתח ריקול חדש."
+                title: "אנחנו נזכיר לכם את הטסט",
+                message: "סמנו את הרכב שלכם בכוכב. נזכיר לכם לפני שהטסט נגמר, ונעדכן אם יש ריקול חדש."
             ) {
                 MyCarCard(car: .init(plate: 5970065, title: "MX 5, 2008",
                                      tokefDt: Self.sampleTestDate, knownRecallIDs: [],
@@ -121,8 +121,8 @@ struct OnboardingView: View {
             }
         case .tryIt:
             OnboardingPage(
-                title: "עכשיו אתם",
-                message: "הקלידו מספר רישוי של רכב כלשהו, שלכם או של רכב שאתם שוקלים לקנות."
+                title: "יאללה, תנסו",
+                message: "הקלידו מספר של רכב: שלכם, או של רכב שאתם חושבים לקנות."
             ) {
                 VStack(spacing: Theme.Spacing.l) {
                     PlateField(text: $plate)
@@ -130,7 +130,7 @@ struct OnboardingView: View {
                         Button {
                             plate = Onboarding.examplePlate
                         } label: {
-                            Text("אין מספר בראש? נסו \(PlateFormat.dashed(Onboarding.examplePlate))")
+                            Text("אין לכם מספר? נסו את \(PlateFormat.dashed(Onboarding.examplePlate))")
                                 .font(Theme.Typography.bodyBold)
                         }
                     }
@@ -154,7 +154,7 @@ struct OnboardingView: View {
         VStack(spacing: Theme.Spacing.m) {
             switch step {
             case .tryIt:
-                Button("הצגת הרכב") {
+                Button("בדיקת הרכב") {
                     onFinish(plate)
                 }
                 .buttonStyle(PlateKeyButtonStyle())

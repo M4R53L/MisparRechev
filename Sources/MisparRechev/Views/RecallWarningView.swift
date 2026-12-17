@@ -30,7 +30,7 @@ struct RecallWarningView: View {
                 }
             }
 
-            Text("יש לפנות ליבואן לתיאום הטיפול")
+            Text("התקשרו ליבואן וקבעו תור לתיקון. זה בחינם.")
                 .font(Theme.Typography.caption)
                 .foregroundStyle(Theme.Colors.textSecondary)
                 .padding(.top, Theme.Spacing.xs)

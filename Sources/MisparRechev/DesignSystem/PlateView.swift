@@ -71,7 +71,7 @@ struct PlateView: View {
             .fixedSize(horizontal: false, vertical: true)
             .cardShadow()
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("מספר רישוי \(number)")
+            .accessibilityLabel("מספר רכב \(number)")
         case .compact:
             PlateChrome(stripWidth: 16, cornerRadius: 6, rim: 1.5) {
                 Text(PlateFormat.dashed(number))
@@ -83,7 +83,7 @@ struct PlateView: View {
             }
             .fixedSize()
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("מספר רישוי \(number)")
+            .accessibilityLabel("מספר רכב \(number)")
         }
     }
 }

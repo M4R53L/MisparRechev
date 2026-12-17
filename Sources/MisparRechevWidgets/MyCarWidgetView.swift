@@ -111,7 +111,7 @@ struct MyCarWidgetView: View {
                 }
             }
         } else {
-            Text("תוקף טסט לא ידוע")
+            Text("לא ידוע עד מתי הטסט")
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)
         }
@@ -143,7 +143,7 @@ struct MyCarWidgetView: View {
             Image(systemName: "star")
                 .font(.system(size: 22, weight: .semibold))
                 .foregroundStyle(.secondary)
-            Text("הצמידו רכב באפליקציה")
+            Text("סמנו רכב בכוכב באפליקציה")
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
@@ -162,10 +162,10 @@ struct MyCarWidgetView: View {
 
     private func daysText(_ days: Int) -> String {
         switch days {
-        case ..<0: return "פג לפני \(-days) ימים"
-        case 0: return "פג היום"
-        case 1: return "נותר יום אחד"
-        default: return "נותרו \(days) ימים"
+        case ..<0: return "נגמר לפני \(-days) ימים"
+        case 0: return "נגמר היום"
+        case 1: return "נשאר יום אחד"
+        default: return "נשארו \(days) ימים"
         }
     }
 

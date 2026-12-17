@@ -170,8 +170,8 @@ extension ValueEstimateTests {
             BuyingVerdict.assess(try result(km: km), now: now).goods.map(\.title)
         }
         XCTAssertTrue(try titles(342_000).contains("קילומטראז׳ סביר לגיל הרכב"))      // 19,000 a year
-        XCTAssertTrue(try titles(162_000).contains("קילומטראז׳ נמוך מהרגיל לגיל הרכב")) // 9,000 a year
-        XCTAssertTrue(try titles(414_000).contains("קילומטראז׳ מעט גבוה מהרגיל"))      // 23,000 a year
+        XCTAssertTrue(try titles(162_000).contains("פחות קילומטרים מהרגיל לגיל הרכב")) // 9,000 a year
+        XCTAssertTrue(try titles(414_000).contains("קצת יותר קילומטרים מהרגיל"))      // 23,000 a year
     }
 }
 

@@ -158,9 +158,9 @@ struct ResultView: View {
     private var summaryFact: String {
         let count = BuyingVerdict.assess(fullResult).rows.filter { $0.severity != .good }.count
         switch count {
-        case 0:  return "ללא הערות"
-        case 1:  return "הערה אחת"
-        default: return "\(count) הערות"
+        case 0:  return "אין הערות"
+        case 1:  return "דבר אחד לבדוק"
+        default: return "\(count) דברים לבדוק"
         }
     }
 
@@ -200,7 +200,7 @@ struct ResultView: View {
         HStack(spacing: Theme.Spacing.s) {
             Image(systemName: "doc.on.doc.fill")
                 .font(.system(.caption, weight: .semibold))
-            Text("המספר הועתק ללוח")
+            Text("המספר הועתק")
                 .font(Theme.Typography.captionBold)
         }
         .foregroundStyle(Theme.Colors.textPrimary)
@@ -208,7 +208,7 @@ struct ResultView: View {
         .padding(.vertical, Theme.Spacing.m)
         .background(Capsule().fill(.regularMaterial))
         .cardShadow()
-        .accessibilityLabel("מספר הרכב הועתק ללוח")
+        .accessibilityLabel("מספר הרכב הועתק")
     }
 
     // MARK: - Hero
@@ -265,7 +265,7 @@ struct ResultView: View {
         } label: {
             Image(systemName: pinned ? "star.fill" : "star")
         }
-        .accessibilityLabel(pinned ? "בטל הצמדה כרכב שלי" : "הצמד כרכב שלי")
+        .accessibilityLabel(pinned ? "הסרת הסימון כרכב שלי" : "סימון כרכב שלי")
     }
 
     // MARK: - Test status
@@ -289,13 +289,13 @@ struct ResultView: View {
                     .accessibilityHidden(true)
 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(status == .expired ? "הטסט פג תוקף"
-                         : status == .expiringSoon ? "הטסט עומד לפוג" : "הטסט בתוקף")
+                    Text(status == .expired ? "אין טסט בתוקף"
+                         : status == .expiringSoon ? "הטסט נגמר בקרוב" : "הטסט בתוקף")
                         .font(Theme.Typography.headline)
                         .foregroundStyle(Theme.Colors.textPrimary)
                     // verbatim: a localized format would isolate each argument
                     // and break the right-to-left word order.
-                    Text(verbatim: (status == .expired ? "פג ב־" : "עד ")
+                    Text(verbatim: (status == .expired ? "נגמר ב־" : "עד ")
                          + (SearchViewModel.displayDate(raw) ?? raw))
                         .font(Theme.Typography.caption)
                         .foregroundStyle(Theme.Colors.textSecondary)
@@ -307,7 +307,7 @@ struct ResultView: View {
                     Text("\(abs(days))")
                         .font(Theme.Typography.figure)
                         .foregroundStyle(color)
-                    Text(days >= 0 ? "ימים נותרו" : "ימים באיחור")
+                    Text(days >= 0 ? "ימים נשארו" : "ימים בלי טסט")
                         .font(Theme.Typography.caption)
                         .foregroundStyle(Theme.Colors.textSecondary)
                 }
@@ -430,11 +430,11 @@ struct ResultView: View {
         [inGrid("דלק") ? nil : row("סוג דלק", vehicle.sug_delek_nm),
          inGrid("הספק") ? nil : row("הספק", spec?.horsepower, unit: "כ״ס"),
          row("נפח מנוע", displacementCC, unit: "סמ״ק"),
-         row("צריכת דלק משולבת", fuelConsumption.map { FuelConsumption.kmPerLitre($0.combined) },
+         row("צריכת דלק ממוצעת", fuelConsumption.map { FuelConsumption.kmPerLitre($0.combined) },
              unit: "ק״מ לליטר", numeric: true),
          row("צריכת דלק בעיר", fuelConsumption?.city.map(FuelConsumption.kmPerLitre),
              unit: "ק״מ לליטר", numeric: true),
-         row("צריכת דלק בין־עירונית", fuelConsumption?.highway.map(FuelConsumption.kmPerLitre),
+         row("צריכת דלק בין עירונית", fuelConsumption?.highway.map(FuelConsumption.kmPerLitre),
              unit: "ק״מ לליטר", numeric: true),
          row(ElectricRange.label(electricRangeStandard), fullResult.electricRangeText,
              unit: "ק״מ", numeric: true),
@@ -475,17 +475,17 @@ struct ResultView: View {
         if hasAny {
             InfoCard(title: "רישוי ובדיקות", systemImage: "doc.text.fill") {
                 if showsTestRow {
-                    rowWithBadge(label: "תוקף טסט", date: vehicle.tokef_dt,
+                    rowWithBadge(label: "טסט עד", date: vehicle.tokef_dt,
                                  validity: SearchViewModel.validity(of: vehicle.tokef_dt))
                 }
                 if vehicle.tokef_rishuy != nil {
-                    rowWithBadge(label: "תוקף רישיון", date: vehicle.tokef_rishuy,
+                    rowWithBadge(label: "רישיון רכב עד", date: vehicle.tokef_rishuy,
                                  validity: SearchViewModel.validity(of: vehicle.tokef_rishuy))
                 }
-                InfoRow(label: "מבחן אחרון", value: lastTest, monospaced: true)
-                InfoRow(label: "מועד עלייה לכביש", value: onRoad, monospaced: true)
+                InfoRow(label: "טסט אחרון", value: lastTest, monospaced: true)
+                InfoRow(label: "עלייה לכביש", value: onRoad, monospaced: true)
                 InfoRow(label: "סוג בעלות", value: vehicle.ownershipType)
-                InfoRow(label: "תו חניה לנכה", value: permit)
+                InfoRow(label: "תו נכה", value: permit)
             }
         }
     }
@@ -575,13 +575,13 @@ struct ResultView: View {
                     specGrid(group, columns: group.count == 3 ? 3 : 2)
                 }
                 if electricRangeMaxKm != nil {
-                    Text("המאגר לא מציין איזו גרסה של הדגם זו, ולכן מוצג הטווח מהגרסה הקצרה עד הארוכה.")
+                    Text("לא רשום במאגר איזו גרסה זו בדיוק, אז הצגנו את הטווח של כל הגרסאות, מהנמוך לגבוה.")
                         .font(Theme.Typography.caption)
                         .foregroundStyle(Theme.Colors.textTertiary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if fuelConsumption != nil {
-                    Text("צריכת הדלק מחושבת מנתון פליטת ה־CO2 של היצרן. בנסיעה בפועל היא בדרך כלל גבוהה יותר.")
+                    Text("חישבנו את צריכת הדלק לפי נתוני היצרן. בנסיעה אמיתית הרכב בדרך כלל שותה יותר.")
                         .font(Theme.Typography.caption)
                         .foregroundStyle(Theme.Colors.textTertiary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -716,7 +716,7 @@ struct ResultView: View {
         // label truncates.
         .frame(minWidth: 160)
         .buttonStyle(DockPressStyle())
-        .accessibilityLabel("התחל חיפוש חדש")
+        .accessibilityLabel("חיפוש חדש")
     }
 
     private var secondaryActions: some View {
@@ -787,10 +787,10 @@ struct ResultView: View {
 
     private var shareSummary: String {
         var lines: [String] = []
-        lines.append("פרטי רכב — מספר רישוי \(vehicle.mispar_rechev)")
+        lines.append("פרטי רכב מספר \(vehicle.mispar_rechev)")
         if vehicle.isDeregistered {
             let when = SearchViewModel.displayDate(vehicle.bitul_dt).map { " (\($0))" } ?? ""
-            lines.append("סטטוס: ירד מהכביש — ביטול סופי\(when)")
+            lines.append("הרכב ירד מהכביש (ביטול סופי)\(when)")
         }
         if let m = vehicle.manufacturer { lines.append("יצרן: \(m)") }
         if let d = vehicle.model        { lines.append("דגם: \(d)") }
@@ -802,13 +802,13 @@ struct ResultView: View {
         if let er = fullResult.electricRangeText { lines.append("\(ElectricRange.label(electricRangeStandard)): \(er) ק״מ\(electricRangeMaxKm == nil ? "" : ", לפי גרסה")") }
         if let cc = displacementCC       { lines.append("נפח מנוע: \(cc) סמ״ק") }
         if let fuel = fuelConsumption {
-            lines.append("צריכת דלק משולבת (מחושבת): \(FuelConsumption.display(fuel.combined))")
+            lines.append("צריכת דלק ממוצעת (מחושבת): \(FuelConsumption.display(fuel.combined))")
         }
         if let g = spec?.gearbox         { lines.append("תיבת הילוכים: \(g)") }
         if let d = spec?.driveType       { lines.append("הנעה: \(d)") }
         if let b = spec?.bodyType        { lines.append("מרכב: \(b)") }
         if let a = spec?.airbagCount     { lines.append("כריות אוויר: \(a)") }
-        if let k = vehicle.kvutzat_zihum { lines.append("קבוצת זיהום: \(k)") }
+        if let k = vehicle.kvutzat_zihum { lines.append("דרגת זיהום: \(k)") }
         if let co2 = spec?.co2Display    { lines.append("פליטת CO2: \(co2) גרם/ק״מ") }
         if let level = vehicle.ramat_eivzur_betihuty ?? spec?.safetyEquipmentLevel {
             lines.append("רמת אבזור בטיחותי: \(level) מתוך 8")
@@ -821,12 +821,12 @@ struct ResultView: View {
         if let em = vehicle.engineModel  { lines.append("דגם מנוע: \(em)") }
         if let en = vehicle.engineNumber { lines.append("מספר מנוע: \(en)") }
         if let t = SearchViewModel.displayDate(vehicle.tokef_dt) {
-            lines.append("תוקף טסט: \(t)")
+            lines.append("טסט עד: \(t)")
         }
         if let r = SearchViewModel.displayDate(vehicle.tokef_rishuy) {
-            lines.append("תוקף רישיון: \(r)")
+            lines.append("רישיון רכב עד: \(r)")
         }
-        if disabledPermit != nil { lines.append("תו חניה לנכה: יש") }
+        if disabledPermit != nil { lines.append("תו נכה: יש") }
         let verdict = BuyingVerdict.assess(fullResult)
         for finding in verdict.rows {
             lines.append(finding.severity == .good ? "בעלות: \(finding.title)"
@@ -841,17 +841,17 @@ struct ResultView: View {
         }
         if let m = mileage {
             if let km = m.mileageKm        { lines.append("קילומטראז׳: \(km)") }
-            if let src = m.ownershipSource { lines.append("מקור בעלות: \(src)") }
+            if let src = m.ownershipSource { lines.append("מקוריות: \(src)") }
             if !m.changeLabels.isEmpty     { lines.append("שינויים: \(m.changeLabels.joined(separator: ", "))") }
         }
         for recall in recalls {
             let what = [recall.category, recall.details].compactMap { $0 }.joined(separator: " — ")
-            lines.append("ריקול פתוח: \(what.isEmpty ? "פרטים אצל היבואן" : what)")
+            lines.append("ריקול פתוח: \(what.isEmpty ? "את הפרטים תקבלו אצל היבואן" : what)")
         }
         if let manual = manualPrice {
-            lines.append("שווי מעודכן: \(PriceEstimator.formatted(manual)) (הוזן ידנית)")
+            lines.append("המחיר שהכנסתם: \(PriceEstimator.formatted(manual))")
         } else if let estimate = ValueEstimate.estimate(fullResult) {
-            lines.append("שווי מוערך כיום: \(PriceEstimator.formattedRange(estimate.range)) (אומדן בלבד)")
+            lines.append("שווי מוערך היום: \(PriceEstimator.formattedRange(estimate.range)) (הערכה בלבד)")
             for adjustment in estimate.adjustments {
                 lines.append("  - \(adjustment.label): \(adjustment.percentText)")
             }
